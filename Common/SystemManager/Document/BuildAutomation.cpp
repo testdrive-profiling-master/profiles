@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : System manager
-// Rev.  : 7/28/2026 Tue (clonextop@gmail.com)
+// Rev.  : 11/29/2026 Sun (clonextop@gmail.com)
 //================================================================================
 #include "BuildAutomation.h"
 
@@ -501,7 +501,7 @@ BOOL BuildAutomation::CppCheck(LPCTSTR lpszPath)
 	sIncTestDrivePath = g_pSystem->RetrieveFullPath(_T("%TESTDRIVE_DIR%include"));
 	sArg.Format(
 		_T("-I %s -I %s -U_WIN32_WCE -U_MFC_VER -U_MSC_VER -U__BORLANDC__ -U__sgi -U__SGI_STL_PORT --platform=win64 ")
-		_T("-DWIN32 --suppress=preprocessorErrorDirective --suppress=unknownMacro --inline-suppr --force %s"),
+		_T("-D__cppcheck__ -DWIN32 --suppress=preprocessorErrorDirective --suppress=unknownMacro --inline-suppr --force %s"),
 		(LPCTSTR)sIncCommonPath, (LPCTSTR)sIncTestDrivePath, lpszPath);
 
 	if (g_pSystem->ExecuteFile(

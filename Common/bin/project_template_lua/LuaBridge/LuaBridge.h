@@ -14,6 +14,7 @@
 #define LUABRIDGE_MINOR_VERSION 1
 #define LUABRIDGE_VERSION 301
 
+#ifndef __cppcheck__
 #include "detail/Config.h"
 
 #include "detail/CFunctions.h"
@@ -37,3 +38,4 @@
 #include "detail/Stack.h"
 #include "detail/TypeTraits.h"
 #include "detail/Userdata.h"
+#endif

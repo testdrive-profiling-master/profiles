@@ -177,9 +177,9 @@ ifeq ($(strip $(CPPCHECK_SRCS)),)
 	@echo *I: No sources to check static analysis.
 else
 ifeq ($(OS),Windows_NT)
-	@cppcheck -j $(NUMBER_OF_PROCESSORS) --suppress=*:*/msys64/* --suppress=*:*/lib_src/* $(INC) $(CDEFS) $(CPPCHECK_ARG) -D__MINGW32__ -D__MINGW64__ -D__GNUC__ --platform=win64 --inline-suppr $(CPPCHECK_SRCS)
+	@cppcheck -j $(NUMBER_OF_PROCESSORS) --suppress=*:*/msys64/* --suppress=*:*/lib_src/* $(INC) $(CDEFS) $(CPPCHECK_ARG) -D__cppcheck__ -D__MINGW32__ -D__MINGW64__ -D__GNUC__ --platform=win64 --inline-suppr $(CPPCHECK_SRCS)
 else
-	@cppcheck -j $(NUMBER_OF_PROCESSORS) --suppress=*:*/lib_src/* $(INC) $(CDEFS) $(CPPCHECK_ARG) -D__GNUC__ --inline-suppr $(CPPCHECK_SRCS)
+	@cppcheck -j $(NUMBER_OF_PROCESSORS) --suppress=*:*/lib_src/* $(INC) $(CDEFS) $(CPPCHECK_ARG) -D__cppcheck__ -D__GNUC__ --inline-suppr $(CPPCHECK_SRCS)
 endif
 endif
 
