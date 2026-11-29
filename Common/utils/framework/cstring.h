@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : utility framework
-// Rev.  : 4/8/2026 Wed (clonextop@gmail.com)
+// Rev.  : 11/29/2026 Sun (clonextop@gmail.com)
 //================================================================================
 #ifndef __CSTRING_H__
 #define __CSTRING_H__
@@ -104,6 +104,7 @@ public:
 	int			CheckFileExtension(const char **sExtList);
 	bool		GetEnvironment(const char *sKey);
 	void		SetEnvironment(const char *sKey);
+	void		DispatchEnvironment(void); // convert all $(ENV) expressions with GetEnvironment(ENV)
 	bool		ChangeCharset(const char *szSrcCharset, const char *szDstCharset);
 	bool		ChangeCharsetToUTF8(void);
 	bool		ChangeCharsetToANSI(void);

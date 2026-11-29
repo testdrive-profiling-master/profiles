@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : utility framework
-// Rev.  : 9/19/2026 Sat (clonextop@gmail.com)
+// Rev.  : 11/29/2026 Sun (clonextop@gmail.com)
 //================================================================================
 #include "STDInterface.h"
 // cstrings
@@ -463,6 +463,7 @@ void cstring::MakeLower(void)
 
 void cstring::MakeFullPath(void)
 {
+	DispatchEnvironment();
 	fs::path rel_path = m_sStr;
 	fs::path abs_path = fs::absolute(rel_path);
 	m_sStr			  = abs_path.string();
@@ -973,6 +974,25 @@ void cstring::SetEnvironment(const char *sKey)
 #endif
 		} else {
 			setenv(sKey, m_sStr.c_str(), 1);
+		}
+	}
+}
+
+void cstring::DispatchEnvironment(void)
+{
+	int iPos = 0;
+	while ((iPos = find("$(", iPos)) >= 0) {
+		int iEndPos = find(")", iPos + 2);
+		int iLength = iEndPos - iPos - 2;
+
+		if (iEndPos > 0) {
+			cstring s(m_sStr.substr(iPos + 2, iLength)), sEnv;
+			erase(iPos, iLength + 3);
+			s.Trim(" \t\r\n");
+			if (sEnv.GetEnvironment(s)) {
+				insert(iPos, sEnv);
+				iPos += (int)sEnv.Length();
+			}
 		}
 	}
 }
