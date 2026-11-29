@@ -127,7 +127,7 @@ ifneq ($(BUILD_TARGET), $(TARGET_EXE))
 	endif
 endif
 
-OPTFLAGS		:= -w -Wall -Wextra -march=native
+OPTFLAGS		:= -w -Wall -Wextra -march=x86-64-v3
 ifeq ($(PLATFORM), x86_64)
 	OPTFLAGS		:= $(OPTFLAGS) -m64 -mfpmath=sse -mieee-fp -mmmx -msse -msse2 -mavx -mavx2
 endif
