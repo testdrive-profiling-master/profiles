@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : utility framework
-// Rev.  : 11/29/2026 Sun (clonextop@gmail.com)
+// Rev.  : 11/30/2026 Mon (clonextop@gmail.com)
 //================================================================================
 #ifndef __CSTRING_H__
 #define __CSTRING_H__
@@ -159,6 +159,14 @@ public:
 	inline void replace(int iPos, int iSize, const char *s)
 	{
 		m_sStr.replace(iPos, iSize, s);
+	}
+	inline void resize(size_t size)
+	{
+		m_sStr.resize(size);
+	}
+	inline void reserve(size_t size)
+	{
+		m_sStr.reserve(size);
 	}
 
 protected:
