@@ -4,7 +4,7 @@
 SRC_PATH		:= .
 TARGETPATH		:= .
 TARGETNAME		:= webgui
-#INSTALL_PATH	:= ../lib
+INSTALL_PATH	:= ../lib
 #USE_DEBUG		:= 1
 #CPP_STANDARD	:= c++20
 #MAIN_COMPILER	:= clang

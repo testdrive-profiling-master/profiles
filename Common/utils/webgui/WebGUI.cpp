@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : WebGUI project
-// Rev.  : 10/13/2026 Tue (clonextop@gmail.com)
+// Rev.  : 12/1/2026 Tue (clonextop@gmail.com)
 //================================================================================
 #include "WebGUI.h"
 #include <time.h>
@@ -207,10 +207,17 @@ bool WebGUI::OnGet(const char *sURL, httpConnection *pCon)
 		size_t iByteSize = ftell(fp);
 
 		if (iByteSize > 0) {
-			BYTE *pData = new BYTE[iByteSize];
+			BYTE	   *pData = new BYTE[iByteSize];
+			const char *sType = NULL;
 			fseek(fp, 0, SEEK_SET);
 			fread(pData, iByteSize, 1, fp);
-			pCon->SetData(pData, iByteSize);
+			// for svg file handling
+			cstring sExt(sURL);
+			sExt.CutFront(".", true);
+			if (sExt == "svg") {
+				sType = "image/svg+xml";
+			}
+			pCon->SetData(pData, iByteSize, sType);
 		}
 
 		fclose(fp);
