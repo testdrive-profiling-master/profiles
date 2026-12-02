@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : utility framework
-// Rev.  : 11/29/2026 Sun (clonextop@gmail.com)
+// Rev.  : 12/3/2026 Thu (clonextop@gmail.com)
 //================================================================================
 #include "STDInterface.h"
 // cstrings
@@ -901,9 +901,30 @@ static bool		   __GetEnvString(cstring sKey, cstring &sAppName, cstring &sKeyNam
 
 	return true;
 }
+
+static string GetGlobalEnvironmentVariable(const char *sName)
+{
+	string sRet;
+	if (sName) {
+		HKEY key = NULL;
+		if (RegOpenKeyEx(HKEY_CURRENT_USER, "Environment", 0, KEY_READ, &key) == ERROR_SUCCESS) {
+			DWORD type, str_len;
+
+			if ((RegGetValue(key, NULL, sName, RRF_RT_REG_SZ, &type, NULL, &str_len) == ERROR_SUCCESS) && str_len > 0) {
+				std::vector<char> buf(str_len, '\0');
+				if (RegGetValue(key, NULL, sName, RRF_RT_REG_SZ, &type, buf.data(), &str_len) == ERROR_SUCCESS) {
+					buf.back() = '\0';
+					sRet	   = buf.data();
+				}
+			}
+			RegCloseKey(key);
+		}
+	}
+	return sRet;
+}
 #endif
 
-bool cstring::GetEnvironment(const char *sKey)
+bool cstring::GetEnvironment(const char *sKey, bool bGlobal)
 {
 	if (sKey) {
 		if (strstr(sKey, __sEnvDelim)) { // ex) "KEY@APP[@file]"
@@ -932,13 +953,21 @@ bool cstring::GetEnvironment(const char *sKey)
 			return false;
 #endif
 		} else {
-			char *sEnv = getenv(sKey);
+#ifdef WIN32
+			if (bGlobal) {
+				m_sStr = GetGlobalEnvironmentVariable(sKey);
+				return !IsEmpty();
+			} else
+#endif
+			{
+				char *sEnv = getenv(sKey);
 
-			if (sEnv) {
-				m_sStr = sEnv;
-				return true;
-			} else {
-				m_sStr.clear();
+				if (sEnv) {
+					m_sStr = sEnv;
+					return true;
+				} else {
+					m_sStr.clear();
+				}
 			}
 		}
 	}
@@ -957,9 +986,42 @@ static void setenv(const char *sKey, const char *sData, int replace)
 	putenv(sEnv);
 #	endif
 }
+
+static void SetGlobalEnvironmentVariable(const char *sName, const char *sValue)
+{
+	if (!sName)
+		return;
+
+	HKEY key = NULL;
+	if (RegOpenKeyEx(HKEY_CURRENT_USER, "Environment", 0, KEY_READ | KEY_WRITE, &key) != ERROR_SUCCESS)
+		return;
+
+	BOOL bUpdate = FALSE;
+	if (!sValue) {
+		if (RegDeleteValue(key, sName) == ERROR_SUCCESS)
+			bUpdate = TRUE;
+		SetEnvironmentVariable(sName, NULL);
+	} else {
+		cstring sNew(sValue);
+		if (sNew.Compare(GetGlobalEnvironmentVariable(sName).c_str()) != 0) {
+			DWORD cbData = static_cast<DWORD>(sNew.Length()) + 1;
+			if (RegSetValueExA(key, sName, 0, REG_SZ, reinterpret_cast<const BYTE *>(sNew.c_str()), cbData) == ERROR_SUCCESS) {
+				SetEnvironmentVariableA(sName, sValue);
+				bUpdate = TRUE;
+			}
+		}
+	}
+
+	RegCloseKey(key);
+
+	if (bUpdate) {
+		DWORD_PTR dwRes = 0;
+		SendMessageTimeoutA(HWND_BROADCAST, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>("Environment"), SMTO_ABORTIFHUNG, 5000, &dwRes);
+	}
+}
 #endif
 
-void cstring::SetEnvironment(const char *sKey)
+void cstring::SetEnvironment(const char *sKey, bool bGlobal)
 {
 	if (sKey) {
 		if (strstr(sKey, __sEnvDelim)) { // ex) "KEY@APP[@file]"
@@ -973,7 +1035,12 @@ void cstring::SetEnvironment(const char *sKey)
 			WritePrivateProfileString(sAppName, sKeyName, m_sStr.c_str(), sEnvPath);
 #endif
 		} else {
-			setenv(sKey, m_sStr.c_str(), 1);
+#ifdef WIN32
+			if (bGlobal)
+				SetGlobalEnvironmentVariable(sKey, m_sStr.c_str());
+			else
+#endif
+				setenv(sKey, m_sStr.c_str(), 1);
 		}
 	}
 }
