@@ -37,6 +37,7 @@
 // cstrings
 #include "cstring.h"
 #include <stdarg.h>
+#include <errno.h>
 #include <vector>
 #include <filesystem>
 #ifndef UNUSE_CSTRING_ICONV
@@ -58,8 +59,10 @@ cstring::cstring(const char *s)
 		m_sStr = s;
 }
 
-cstring::cstring(const char *s, size_t size) : m_sStr(s, size) // specific size setup
+cstring::cstring(const char *s, size_t size)
 {
+	if (s)
+		m_sStr.assign(s, size);
 }
 
 #ifndef UNUSE_CSTRING_ICONV
@@ -154,16 +157,28 @@ cstring::operator wstring(void) const
 	wstring wStr;
 	size_t	in_size = Length();
 	if (in_size) {
-		iconv_t	 it		  = iconv_open("WCHAR_T", "UTF-8");
-		size_t	 out_size = in_size * 2;
+		iconv_t it = iconv_open("WCHAR_T", "UTF-8");
+
+		if (it == (iconv_t)(-1))
+			return wStr;
+
+		size_t	 out_size = in_size * sizeof(wchar_t);
 		wchar_t *ws		  = new wchar_t[in_size];
 		char	*in_s	  = (char *)m_sStr.c_str();
 
 		while (in_size) {
 			char  *out_s	 = (char *)ws;
 			size_t left_size = out_size;
-			iconv(it, &in_s, &in_size, &out_s, &left_size);
-			wStr.append(ws, (out_size - left_size) >> 1);
+			size_t res		 = iconv(it, &in_s, &in_size, &out_s, &left_size);
+			wStr.append(ws, (out_size - left_size) / sizeof(wchar_t));
+
+			if (res == (size_t)-1 && errno != E2BIG) {
+				if (errno == EILSEQ && in_size) { // skip an invalid byte
+					in_s++;
+					in_size--;
+				} else
+					break; // incomplete sequence at the end, etc.
+			}
 		}
 		delete[] ws;
 		iconv_close(it);
@@ -174,6 +189,9 @@ cstring::operator wstring(void) const
 
 int cstring::Compare(const char *s)
 {
+	if (!s)
+		s = "";
+
 	const char *s1 = c_str();
 	const char *s2 = s;
 
@@ -463,11 +481,15 @@ void cstring::MakeLower(void)
 
 void cstring::MakeFullPath(void)
 {
-	if(!IsEmpty()) {
-		DispatchEnvironment();
-		fs::path rel_path = m_sStr;
-		fs::path abs_path = fs::absolute(rel_path);
-		m_sStr			  = abs_path.string();
+	DispatchEnvironment();
+
+	if (!IsEmpty()) {
+		std::error_code ec;
+		fs::path		rel_path = m_sStr;
+		fs::path		abs_path = fs::absolute(rel_path, ec);
+
+		if (!ec)
+			m_sStr = abs_path.string();
 	}
 }
 
@@ -758,7 +780,7 @@ void cstring::Format(const char *sFormat, ...)
 			va_end(vaCopy);
 		}
 		{
-			char			 *pBuff = new char[iLen + 1];
+			char *pBuff = new char[iLen + 1];
 			std::vsnprintf(pBuff, iLen + 1, sFormat, vaArgs);
 			va_end(vaArgs);
 			{
@@ -784,7 +806,7 @@ void cstring::AppendFormat(const char *sFormat, ...)
 			va_end(vaCopy);
 		}
 		{
-			char			 *pBuff = new char[iLen + 1];
+			char *pBuff = new char[iLen + 1];
 			std::vsnprintf(pBuff, iLen + 1, sFormat, vaArgs);
 			va_end(vaArgs);
 			{
@@ -820,22 +842,35 @@ void cstring::Append(char ch)
 #ifndef UNUSE_CSTRING_ICONV
 void cstring::Append(const wchar_t *sStr)
 {
-	Append(sStr, wcslen(sStr));
+	if (sStr)
+		Append(sStr, wcslen(sStr));
 }
 
 void cstring::Append(const wchar_t *sStr, size_t size)
 {
 	if (sStr && size) {
-		iconv_t it	 = iconv_open("UTF-8", "WCHAR_T");
-		char   *in_s = (char *)sStr;
-		char	dst_s[4096];
-		size *= 2;
+		iconv_t it = iconv_open("UTF-8", "WCHAR_T");
+
+		if (it == (iconv_t)(-1))
+			return;
+
+		char *in_s = (char *)sStr;
+		char  dst_s[4096];
+		size *= sizeof(wchar_t);
 
 		while (size) {
 			char  *out_s	= dst_s;
 			size_t out_size = 4096;
-			iconv(it, &in_s, &size, &out_s, &out_size);
+			size_t res		= iconv(it, &in_s, &size, &out_s, &out_size);
 			m_sStr.append(dst_s, 4096 - out_size);
+
+			if (res == (size_t)-1 && errno != E2BIG) {
+				if (errno == EILSEQ && size >= sizeof(wchar_t)) { // skip an invalid character
+					in_s += sizeof(wchar_t);
+					size -= sizeof(wchar_t);
+				} else
+					break; // incomplete sequence at the end, etc.
+			}
 		}
 
 		iconv_close(it);
@@ -1054,13 +1089,16 @@ void cstring::DispatchEnvironment(void)
 
 		if (iEndPos > 0) {
 			cstring s(m_sStr.substr(iPos + 2, iLength)), sEnv;
-			erase(iPos, iLength + 3);
 			s.Trim(" \t\r\n");
 			if (sEnv.GetEnvironment(s)) {
+				erase(iPos, iLength + 3);
 				insert(iPos, sEnv);
 				iPos += (int)sEnv.Length();
+			} else {
+				iPos = iEndPos + 1;
 			}
-		} else break;
+		} else
+			break;
 	}
 }
 
@@ -1116,8 +1154,16 @@ bool cstring::ChangeCharset(const char *szSrcCharset, const char *szDstCharset)
 		while (nSrcStrLen) {
 			char  *sOutput	 = sOut;
 			size_t sOut_size = nDstStrLen;
-			iconv(it, &sInput, &nSrcStrLen, &sOutput, &sOut_size);
+			size_t res		 = iconv(it, &sInput, &nSrcStrLen, &sOutput, &sOut_size);
 			sResult.append(sOut, nDstStrLen - sOut_size);
+
+			if (res == (size_t)-1 && errno != E2BIG) {
+				if (errno == EILSEQ && nSrcStrLen) { // skip an invalid byte
+					sInput++;
+					nSrcStrLen--;
+				} else
+					break; // incomplete sequence at the end, etc.
+			}
 		}
 		m_sStr = sResult;
 
