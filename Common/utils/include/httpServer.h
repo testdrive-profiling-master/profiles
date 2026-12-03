@@ -1,5 +1,5 @@
 //================================================================================
-// Copyright (c) 2013 ~ 2024. HyungKi Jeong(clonextop@gmail.com)
+// Copyright (c) 2013 ~ 2026. HyungKi Jeong(clonextop@gmail.com)
 // Freely available under the terms of the 3-Clause BSD License
 // (https://opensource.org/licenses/BSD-3-Clause)
 //
@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : Common profiles
-// Rev.  : 11/5/2024 Tue (clonextop@gmail.com)
+// Rev.  : 12/3/2026 Thu (clonextop@gmail.com)
 //================================================================================
 #ifndef __HTTP_SERVER_H__
 #define __HTTP_SERVER_H__
@@ -129,7 +129,7 @@ public:
 	bool SendFail(struct MHD_Connection *connection);
 
 protected:
-	virtual bool OnGet(const char *sURL, httpConnection *pCon);
+	virtual bool OnGet(const char *sURL, httpConnection *pCon, const char *sRootPath = NULL);
 	virtual bool OnPost(const char *sURL, httpConnection *pCon);
 	virtual bool OnAccept(const struct sockaddr_in *addr);
 	virtual void OnComplete(httpConnection *pCon, enum MHD_RequestTerminationCode toe);

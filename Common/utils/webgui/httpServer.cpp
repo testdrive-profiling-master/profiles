@@ -1,5 +1,5 @@
 //================================================================================
-// Copyright (c) 2013 ~ 2024. HyungKi Jeong(clonextop@gmail.com)
+// Copyright (c) 2013 ~ 2026. HyungKi Jeong(clonextop@gmail.com)
 // Freely available under the terms of the 3-Clause BSD License
 // (https://opensource.org/licenses/BSD-3-Clause)
 //
@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : WebGUI project
-// Rev.  : 11/20/2024 Wed (clonextop@gmail.com)
+// Rev.  : 12/3/2026 Thu (clonextop@gmail.com)
 //================================================================================
 #include <sys/types.h>
 #include <stdio.h>
@@ -158,9 +158,9 @@ bool httpServer::Initialize(uint16_t iPort, bool bInternalOnly, const char *sHtt
 	MHD_OPT opt[5];
 	int		opt_index  = 0;
 	auto	set_option = [&](enum MHD_OPTION id, const void *pdata) {
-		   opt[opt_index].id	= id;
-		   opt[opt_index].pdata = pdata;
-		   opt_index++;
+		opt[opt_index].id	 = id;
+		opt[opt_index].pdata = pdata;
+		opt_index++;
 	};
 	memset(opt, 0, sizeof(opt));
 
@@ -330,7 +330,7 @@ bool httpServer::SendFail(struct MHD_Connection *connection)
 	return ret;
 }
 
-bool httpServer::OnGet(const char *sURL, httpConnection *pCon)
+bool httpServer::OnGet(const char *sURL, httpConnection *pCon, const char *sRootPath)
 {
 	return false;
 }

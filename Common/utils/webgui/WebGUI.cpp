@@ -31,11 +31,12 @@
 // OF SUCH DAMAGE.
 //
 // Title : WebGUI project
-// Rev.  : 12/1/2026 Tue (clonextop@gmail.com)
+// Rev.  : 12/3/2026 Thu (clonextop@gmail.com)
 //================================================================================
 #include "WebGUI.h"
 #include <time.h>
 #include <stdarg.h>
+#include <sys/stat.h>
 
 using namespace webview;
 
@@ -187,19 +188,36 @@ bool WebGUI::OnClose(void)
 	return m_bEnableClose;
 }
 
-bool WebGUI::OnGet(const char *sURL, httpConnection *pCon)
+// Open a file to read, only when it is a regular file.
+// (on linux, fopen() of a directory with "rb" succeeds : its attribute is checked, and NULL is returned for it.
+//  the file is opened as read only : a read only file, or a file in a folder without the write permission, is served too)
+static FILE *__OpenFile(const char *sPath)
 {
+	FILE *fp = fopen(sPath, "rb");
+	if (fp) {
+		struct stat st;
+		if (fstat(fileno(fp), &st) != 0 || (st.st_mode & S_IFMT) != S_IFREG) { // not a file (directory, ...)
+			fclose(fp);
+			fp = NULL;
+		}
+	}
+	return fp;
+}
+
+bool WebGUI::OnGet(const char *sURL, httpConnection *pCon, const char *sRootPath)
+{
+	cstring sBasePath(sRootPath ? sRootPath : m_sRootPath.c_str());
 	// default web pages.
-	FILE *fp = fopen(m_sRootPath + sURL, "rb+"); // must be a file (for linux)
+	FILE *fp = __OpenFile(sBasePath + sURL); // must be a file
 	if (!fp) {
 		static const char *__search_link[] = {"/index.html", ".html", ".js", NULL};
 		for (int i = 0; __search_link[i]; i++) {
-			if ((fp = fopen(m_sRootPath + sURL + __search_link[i], "rb+")) != NULL)
+			if ((fp = __OpenFile(sBasePath + sURL + __search_link[i])) != NULL)
 				break;
 		}
 		// error case
 		if (!fp)
-			fp = fopen(m_sRootPath + "404_error.html", "rb+");
+			fp = __OpenFile(sBasePath + "404_error.html");
 	}
 
 	if (fp) {
