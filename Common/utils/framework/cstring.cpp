@@ -1079,17 +1079,15 @@ static string GetGlobalEnvironmentVariable(const char *sName)
 		HKEY key = NULL;
 		if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Environment", 0, KEY_READ, &key) == ERROR_SUCCESS) {
 			std::wstring wName = __Utf8ToWide(sName);
-			// REG_EXPAND_SZ is expanded automatically. ex) "%USERPROFILE%\\bin"
-			const DWORD flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ;
 			DWORD		type, cbData = 0; // size in bytes
 
-			if ((RegGetValueW(key, NULL, wName.c_str(), flags, &type, NULL, &cbData) == ERROR_SUCCESS) && cbData > 0) {
+			if ((RegGetValueW(key, NULL, wName.c_str(), RRF_RT_REG_SZ, &type, NULL, &cbData) == ERROR_SUCCESS) && cbData > 0) {
 				std::vector<wchar_t> buf(cbData / sizeof(wchar_t) + 1, L'\0');
 				LSTATUS				 res;
 
 				for (;;) {
 					cbData = (DWORD)((buf.size() - 1) * sizeof(wchar_t));
-					res	   = RegGetValueW(key, NULL, wName.c_str(), flags, &type, buf.data(), &cbData);
+					res	   = RegGetValueW(key, NULL, wName.c_str(), RRF_RT_REG_SZ, &type, buf.data(), &cbData);
 
 					if (res != ERROR_MORE_DATA || buf.size() > 0x100000)
 						break;
