@@ -34,6 +34,9 @@
 // Rev.  : 12/3/2026 Thu (clonextop@gmail.com)
 //================================================================================
 #include "STDInterface.h"
+#ifdef WIN32
+#	include <windows.h> // must be included before 'using namespace std' in cstring.h (std::byte conflict)
+#endif
 // cstrings
 #include "cstring.h"
 #include <stdarg.h>
@@ -44,6 +47,72 @@
 #	include <iconv.h>
 #endif
 namespace fs = std::filesystem;
+
+// All strings in cstring are treated as UTF-8.
+// On Windows, every OS call goes through the wide(UTF-16) API with these helpers.
+#ifdef WIN32
+// UTF-8 -> UTF-16 (a string that is not valid UTF-8 is read as the ANSI code page : legacy input)
+static std::wstring __Utf8ToWide(const char *s)
+{
+	std::wstring ws;
+
+	if (s && *s) {
+		UINT  cp	= CP_UTF8;
+		DWORD flags = MB_ERR_INVALID_CHARS;
+		int	  iLen	= MultiByteToWideChar(cp, flags, s, -1, NULL, 0);
+
+		if (iLen <= 0) {
+			cp	  = CP_ACP;
+			flags = 0;
+			iLen  = MultiByteToWideChar(cp, flags, s, -1, NULL, 0);
+		}
+
+		if (iLen > 1) {
+			ws.resize(iLen);
+			MultiByteToWideChar(cp, flags, s, -1, &ws[0], iLen);
+			ws.resize(iLen - 1); // remove null terminator
+		}
+	}
+
+	return ws;
+}
+
+// UTF-16 -> UTF-8
+static std::string __WideToUtf8(const wchar_t *ws)
+{
+	std::string s;
+
+	if (ws && *ws) {
+		int iLen = WideCharToMultiByte(CP_UTF8, 0, ws, -1, NULL, 0, NULL, NULL);
+
+		if (iLen > 1) {
+			s.resize(iLen);
+			WideCharToMultiByte(CP_UTF8, 0, ws, -1, &s[0], iLen, NULL, NULL);
+			s.resize(iLen - 1); // remove null terminator
+		}
+	}
+
+	return s;
+}
+#endif
+
+static fs::path __ToPath(const std::string &s)
+{
+#ifdef WIN32
+	return fs::path(__Utf8ToWide(s.c_str()));
+#else
+	return fs::path(s);
+#endif
+}
+
+static std::string __FromPath(const fs::path &path)
+{
+#ifdef WIN32
+	return __WideToUtf8(path.wstring().c_str());
+#else
+	return path.string();
+#endif
+}
 
 cstring::cstring(void) {}
 
@@ -207,6 +276,24 @@ cstring::operator wstring(void) const
 }
 #endif
 
+// compare unsigned decimal numbers at the head of each string without overflow
+// returns 1(s1 > s2), 0(same value), -1(s1 < s2)
+static int __CompareNumber(const char *s1, const char *s2)
+{
+	while (*s1 == '0') s1++;
+	while (*s2 == '0') s2++;
+
+	size_t iLen1 = 0, iLen2 = 0;
+	while (isdigit((unsigned char)s1[iLen1])) iLen1++;
+	while (isdigit((unsigned char)s2[iLen2])) iLen2++;
+
+	if (iLen1 != iLen2)
+		return (iLen1 > iLen2) ? 1 : -1;
+
+	int iCmp = strncmp(s1, s2, iLen1);
+	return (iCmp > 0) ? 1 : ((iCmp < 0) ? -1 : 0);
+}
+
 int cstring::Compare(const char *s) const
 {
 	if (!s)
@@ -222,19 +309,17 @@ int cstring::Compare(const char *s) const
 		if (!c1 && !c2)
 			return 0;
 
-		if (c1 != c2) {
-			if (isdigit(c1) && isdigit(c2)) {
-				return (atoi(s1) > atoi(s2)) ? -1 : 1;
-			} else {
-				return (c1 > c2) ? -1 : 1;
-			}
-		} else if (isdigit(c1) && isdigit(c2)) {
-			int i1 = atoi(s1);
-			int i2 = atoi(s2);
+		bool bNumber = isdigit((unsigned char)c1) && isdigit((unsigned char)c2);
 
-			if (i1 != i2)
-				return i1 > i2 ? -1 : 1;
+		if (bNumber) {
+			int iCmp = __CompareNumber(s1, s2);
+
+			if (iCmp)
+				return (iCmp > 0) ? -1 : 1;
 		}
+
+		if (c1 != c2) // includes the same number with different notation. ex) "01" and "1"
+			return (c1 > c2) ? -1 : 1;
 
 		s1++;
 		s2++;
@@ -374,20 +459,15 @@ static bool __RetrieveBracketString(const char *sSearch, int &iPos, const char *
 			if (bString)
 				return true;
 
+			iPos++; // skip opening quote
+
 			if (!__RetrieveBracketString(sSearch, iPos, "\""))
 				return false;
 
 			break;
 
 		case '\\':
-			iPos++;
-
-			if (bString) {
-				if (sSearch[iPos] == '\"') { // string in string
-					iPos++;
-					break;
-				}
-			}
+			iPos++; // skip escaped character. ex) \" in string
 
 			if (!sSearch[iPos])
 				return false;
@@ -421,19 +501,13 @@ int cstring::FindVariableString(cstring &sVar, const char *sExpression, int iPos
 			sEnd.erase(0, iIndex + 1);
 
 			if (sStart.size() && sEnd.size() && (iPos = find(sStart, iPos)) >= 0) {
-				erase(iPos, sStart.size()); // delete start TAG
-				sVar = m_sStr.c_str() + iPos;
-				// find end TAG
-				int iEnd = iPos; // find(sEnd, iPos);
+				// find end TAG (the string is not modified until it is found)
+				int iVarPos = iPos + sStart.size();
+				int iEnd	= iVarPos;
 
-				if (!__RetrieveBracketString(m_sStr.c_str(), iEnd, sEnd)) {
-					iEnd = -1;
-				}
-
-				if (iEnd > iPos) {
-					int iSize = iEnd - iPos;
-					sVar.erase(iSize, -1);
-					erase(iPos, iSize + sEnd.size());
+				if (__RetrieveBracketString(m_sStr.c_str(), iEnd, sEnd) && iEnd > iVarPos) {
+					sVar = m_sStr.substr(iVarPos, iEnd - iVarPos).c_str();
+					erase(iPos, (iEnd - iPos) + sEnd.size()); // delete start TAG ~ end TAG
 					return iPos;
 				}
 			}
@@ -505,11 +579,11 @@ void cstring::MakeFullPath(void)
 
 	if (!IsEmpty()) {
 		std::error_code ec;
-		fs::path		rel_path = m_sStr;
+		fs::path		rel_path = __ToPath(m_sStr);
 		fs::path		abs_path = fs::absolute(rel_path, ec);
 
 		if (!ec)
-			m_sStr = abs_path.string();
+			m_sStr = __FromPath(abs_path);
 	}
 }
 
@@ -549,8 +623,6 @@ bool cstring::ReplaceVariable(const char *sSearch, const char *sReplace)
 		int iReplaceLen = sReplace ? strlen(sReplace) : 0;
 
 		while ((iPos = m_sStr.find(sSearch, iPos)) >= 0) {
-			bRet = true;
-
 			// pre-fix error check
 			if (iPos) {
 				char ch = m_sStr[iPos - 1];
@@ -571,6 +643,7 @@ bool cstring::ReplaceVariable(const char *sSearch, const char *sReplace)
 				}
 			}
 
+			bRet = true;
 			m_sStr.erase(iPos, iSearchLen);
 
 			if (iReplaceLen) {
@@ -665,15 +738,17 @@ cstring cstring::Tokenize(int &iPos, const char *sDelim)
 
 				if (ch) {
 					if (ch == '\"') { // string
-						char ch_prev = 0;
+						bool bFirst	 = true;
+						bool bEscape = false;
 
 						while (ch) {
 							str += ch;
 
-							if (ch_prev && ch_prev != '\\' && ch == '\"')
+							if (!bFirst && !bEscape && ch == '\"')
 								break;
 
-							ch_prev = ch;
+							bEscape = (!bEscape && ch == '\\'); // "\\" is an escaped backslash
+							bFirst	= false;
 							ch		= *s;
 							s++;
 						}
@@ -714,28 +789,56 @@ static bool __SearchBracket(const char *sSearch, int &iPos, const char *sEnd = N
 				break;
 
 			iPos++;
-			return __SearchBracket(sSearch, iPos, ")");
+
+			if (!__SearchBracket(sSearch, iPos, ")"))
+				return false;
+
+			if (!sEnd)
+				return true; // matched the first bracket
+
+			break; // nested bracket is passed
 
 		case '{':
 			if (bString)
 				break;
 
 			iPos++;
-			return __SearchBracket(sSearch, iPos, "}");
+
+			if (!__SearchBracket(sSearch, iPos, "}"))
+				return false;
+
+			if (!sEnd)
+				return true;
+
+			break;
 
 		case '[':
 			if (bString)
 				break;
 
 			iPos++;
-			return __SearchBracket(sSearch, iPos, "]");
+
+			if (!__SearchBracket(sSearch, iPos, "]"))
+				return false;
+
+			if (!sEnd)
+				return true;
+
+			break;
 
 		case '\"':
 			if (bString)
 				return true;
 
 			iPos++;
-			return __SearchBracket(sSearch, iPos, "\"");
+
+			if (!__SearchBracket(sSearch, iPos, "\""))
+				return false;
+
+			if (!sEnd)
+				return true;
+
+			break;
 
 		case '\\':
 			if (bString) {
@@ -941,8 +1044,6 @@ int cstring::CheckFileExtension(const char **sExtList)
 
 static const char *__sEnvDelim = "@";
 #ifdef WIN32
-#	include <windows.h>
-#	include <tchar.h>
 static const char *__sEnvFileName = "testdrive.ini";
 
 static bool		   __GetEnvString(cstring sKey, cstring &sAppName, cstring &sKeyName, cstring &sEnvPath)
@@ -976,14 +1077,29 @@ static string GetGlobalEnvironmentVariable(const char *sName)
 	string sRet;
 	if (sName) {
 		HKEY key = NULL;
-		if (RegOpenKeyEx(HKEY_CURRENT_USER, "Environment", 0, KEY_READ, &key) == ERROR_SUCCESS) {
-			DWORD type, str_len;
+		if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Environment", 0, KEY_READ, &key) == ERROR_SUCCESS) {
+			std::wstring wName = __Utf8ToWide(sName);
+			// REG_EXPAND_SZ is expanded automatically. ex) "%USERPROFILE%\\bin"
+			const DWORD flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ;
+			DWORD		type, cbData = 0; // size in bytes
 
-			if ((RegGetValue(key, NULL, sName, RRF_RT_REG_SZ, &type, NULL, &str_len) == ERROR_SUCCESS) && str_len > 0) {
-				std::vector<char> buf(str_len, '\0');
-				if (RegGetValue(key, NULL, sName, RRF_RT_REG_SZ, &type, buf.data(), &str_len) == ERROR_SUCCESS) {
-					buf.back() = '\0';
-					sRet	   = buf.data();
+			if ((RegGetValueW(key, NULL, wName.c_str(), flags, &type, NULL, &cbData) == ERROR_SUCCESS) && cbData > 0) {
+				std::vector<wchar_t> buf(cbData / sizeof(wchar_t) + 1, L'\0');
+				LSTATUS				 res;
+
+				for (;;) {
+					cbData = (DWORD)((buf.size() - 1) * sizeof(wchar_t));
+					res	   = RegGetValueW(key, NULL, wName.c_str(), flags, &type, buf.data(), &cbData);
+
+					if (res != ERROR_MORE_DATA || buf.size() > 0x100000)
+						break;
+
+					buf.assign(buf.size() * 2, L'\0'); // expanded string can be longer than the reported size
+				}
+
+				if (res == ERROR_SUCCESS) {
+					buf.back() = L'\0';
+					sRet	   = __WideToUtf8(buf.data());
 				}
 			}
 			RegCloseKey(key);
@@ -1007,15 +1123,14 @@ bool cstring::GetEnvironment(const char *sKey, bool bGlobal)
 				return false;
 
 			{
-				char *sData = new char[1024 * 64];
-				*sData		= 0;
+				std::vector<wchar_t> sData(1024 * 64, L'\0');
 
-				if (GetPrivateProfileString(sAppName, sKeyName, NULL, sData, 1024 * 64, sEnvPath))
-					m_sStr = sData;
+				if (GetPrivateProfileStringW(
+						__Utf8ToWide(sAppName).c_str(), __Utf8ToWide(sKeyName).c_str(), NULL, sData.data(), (DWORD)sData.size(),
+						__Utf8ToWide(sEnvPath).c_str()))
+					m_sStr = __WideToUtf8(sData.data());
 				else
 					bRet = false;
-
-				delete[] sData;
 			}
 			return bRet;
 #else
@@ -1029,6 +1144,16 @@ bool cstring::GetEnvironment(const char *sKey, bool bGlobal)
 			} else
 #endif
 			{
+#ifdef WIN32
+				const wchar_t *sEnv = _wgetenv(__Utf8ToWide(sKey).c_str());
+
+				if (sEnv) {
+					m_sStr = __WideToUtf8(sEnv);
+					return true;
+				} else {
+					m_sStr.clear();
+				}
+#else
 				char *sEnv = getenv(sKey);
 
 				if (sEnv) {
@@ -1037,6 +1162,7 @@ bool cstring::GetEnvironment(const char *sKey, bool bGlobal)
 				} else {
 					m_sStr.clear();
 				}
+#endif
 			}
 		}
 	}
@@ -1047,13 +1173,10 @@ bool cstring::GetEnvironment(const char *sKey, bool bGlobal)
 #ifdef WIN32
 static void setenv(const char *sKey, const char *sData, int replace)
 {
-	cstring sEnv;
-	sEnv.Format("%s=%s", sKey, sData);
-#	ifdef _MSC_VER
-	_putenv(sEnv);
-#	else
-	putenv(sEnv);
-#	endif
+	std::wstring sEnv = __Utf8ToWide(sKey);
+	sEnv += L'=';
+	sEnv += __Utf8ToWide(sData);
+	_wputenv(sEnv.c_str());
 }
 
 static void SetGlobalEnvironmentVariable(const char *sName, const char *sValue)
@@ -1062,20 +1185,28 @@ static void SetGlobalEnvironmentVariable(const char *sName, const char *sValue)
 		return;
 
 	HKEY key = NULL;
-	if (RegOpenKeyEx(HKEY_CURRENT_USER, "Environment", 0, KEY_READ | KEY_WRITE, &key) != ERROR_SUCCESS)
+	if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Environment", 0, KEY_READ | KEY_WRITE, &key) != ERROR_SUCCESS)
 		return;
 
-	BOOL bUpdate = FALSE;
+	std::wstring wName	 = __Utf8ToWide(sName);
+	BOOL		 bUpdate = FALSE;
 	if (!sValue) {
-		if (RegDeleteValue(key, sName) == ERROR_SUCCESS)
+		if (RegDeleteValueW(key, wName.c_str()) == ERROR_SUCCESS)
 			bUpdate = TRUE;
-		SetEnvironmentVariable(sName, NULL);
+		SetEnvironmentVariableW(wName.c_str(), NULL);
 	} else {
 		cstring sNew(sValue);
 		if (sNew.Compare(GetGlobalEnvironmentVariable(sName).c_str()) != 0) {
-			DWORD cbData = static_cast<DWORD>(sNew.Length()) + 1;
-			if (RegSetValueExA(key, sName, 0, REG_SZ, reinterpret_cast<const BYTE *>(sNew.c_str()), cbData) == ERROR_SUCCESS) {
-				SetEnvironmentVariableA(sName, sValue);
+			std::wstring wValue = __Utf8ToWide(sValue);
+			DWORD		 cbData = static_cast<DWORD>((wValue.size() + 1) * sizeof(wchar_t)); // size in bytes, with null terminator
+			DWORD		 dwType = REG_SZ, dwOldType = 0;
+
+			// keep the type of an existing REG_EXPAND_SZ value
+			if (RegQueryValueExW(key, wName.c_str(), NULL, &dwOldType, NULL, NULL) == ERROR_SUCCESS && dwOldType == REG_EXPAND_SZ)
+				dwType = REG_EXPAND_SZ;
+
+			if (RegSetValueExW(key, wName.c_str(), 0, dwType, reinterpret_cast<const BYTE *>(wValue.c_str()), cbData) == ERROR_SUCCESS) {
+				SetEnvironmentVariableW(wName.c_str(), wValue.c_str());
 				bUpdate = TRUE;
 			}
 		}
@@ -1085,7 +1216,7 @@ static void SetGlobalEnvironmentVariable(const char *sName, const char *sValue)
 
 	if (bUpdate) {
 		DWORD_PTR dwRes = 0;
-		SendMessageTimeoutA(HWND_BROADCAST, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>("Environment"), SMTO_ABORTIFHUNG, 5000, &dwRes);
+		SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, reinterpret_cast<LPARAM>(L"Environment"), SMTO_ABORTIFHUNG, 5000, &dwRes);
 	}
 }
 #endif
@@ -1101,7 +1232,9 @@ void cstring::SetEnvironment(const char *sKey, bool bGlobal)
 			if (!__GetEnvString(sKey, sAppName, sKeyName, sEnvPath))
 				return;
 
-			WritePrivateProfileString(sAppName, sKeyName, m_sStr.c_str(), sEnvPath);
+			WritePrivateProfileStringW(
+				__Utf8ToWide(sAppName).c_str(), __Utf8ToWide(sKeyName).c_str(), __Utf8ToWide(m_sStr.c_str()).c_str(),
+				__Utf8ToWide(sEnvPath).c_str());
 #endif
 		} else {
 #ifdef WIN32

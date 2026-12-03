@@ -31,10 +31,43 @@
 // OF SUCH DAMAGE.
 //
 // Title : utility framework
-// Rev.  : 4/15/2026 Wed (clonextop@gmail.com)
+// Rev.  : 12/3/2026 Thu (clonextop@gmail.com)
 //================================================================================
+#ifdef WIN32
+#	include <windows.h> // must be included before 'using namespace std' in cstring.h (std::byte conflict)
+#endif
 #include "TextFile.h"
 #include <stdarg.h>
+
+// open a file with UTF-8 file name
+static FILE *__OpenFile(const char *sFileName, const char *sMode)
+{
+#ifdef WIN32
+	if (!sFileName || !sMode)
+		return NULL;
+
+	// UTF-8 -> UTF-16 (a name that is not valid UTF-8 is read as the ANSI code page : legacy input)
+	UINT  cp	= CP_UTF8;
+	DWORD flags = MB_ERR_INVALID_CHARS;
+	int	  iLen	= MultiByteToWideChar(cp, flags, sFileName, -1, NULL, 0);
+
+	if (iLen <= 0) {
+		cp	  = CP_ACP;
+		flags = 0;
+		iLen  = MultiByteToWideChar(cp, flags, sFileName, -1, NULL, 0);
+	}
+
+	if (iLen <= 0)
+		return NULL;
+
+	std::vector<wchar_t> wFileName(iLen);
+	MultiByteToWideChar(cp, flags, sFileName, -1, wFileName.data(), iLen);
+	std::wstring wMode(sMode, sMode + strlen(sMode)); // mode is ASCII only
+	return _wfopen(wFileName.data(), wMode.c_str());
+#else
+	return fopen(sFileName, sMode);
+#endif
+}
 
 TextFile::TextFile(void)
 {
@@ -53,7 +86,7 @@ bool TextFile::Open(const char *sFileName)
 {
 	Close();
 	m_sFileName	  = sFileName;
-	m_fp		  = fopen(sFileName, "rt");
+	m_fp		  = __OpenFile(sFileName, "rt");
 	m_iLineNumber = 0;
 	m_bWrite	  = false;
 	return (m_fp != NULL);
@@ -63,7 +96,7 @@ bool TextFile::Create(const char *sFileName)
 {
 	Close();
 	m_sFileName	  = sFileName;
-	m_fp		  = fopen(sFileName, "wt");
+	m_fp		  = __OpenFile(sFileName, "wt");
 	m_iLineNumber = 0;
 	m_bWrite	  = true;
 	return (m_fp != NULL);
