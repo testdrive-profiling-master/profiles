@@ -63,7 +63,7 @@ cstring::cstring(const char *s, size_t size) : m_sStr(s, size) // specific size 
 }
 
 #ifndef UNUSE_CSTRING_ICONV
-cstring::cstring(const wchar_t *s) : cstring(s, wcslen(s)) {}
+cstring::cstring(const wchar_t *s) : cstring(s, s ? wcslen(s) : 0) {}
 
 cstring::cstring(const wchar_t *s, size_t size)
 {
@@ -463,10 +463,12 @@ void cstring::MakeLower(void)
 
 void cstring::MakeFullPath(void)
 {
-	DispatchEnvironment();
-	fs::path rel_path = m_sStr;
-	fs::path abs_path = fs::absolute(rel_path);
-	m_sStr			  = abs_path.string();
+	if(!IsEmpty()) {
+		DispatchEnvironment();
+		fs::path rel_path = m_sStr;
+		fs::path abs_path = fs::absolute(rel_path);
+		m_sStr			  = abs_path.string();
+	}
 }
 
 bool cstring::Replace(const char *sSearch, const char *sReplace, bool bRecursive)
@@ -757,7 +759,6 @@ void cstring::Format(const char *sFormat, ...)
 		}
 		{
 			char			 *pBuff = new char[iLen + 1];
-			std::vector<char> zc(iLen + 1);
 			std::vsnprintf(pBuff, iLen + 1, sFormat, vaArgs);
 			va_end(vaArgs);
 			{
@@ -784,7 +785,6 @@ void cstring::AppendFormat(const char *sFormat, ...)
 		}
 		{
 			char			 *pBuff = new char[iLen + 1];
-			std::vector<char> zc(iLen + 1);
 			std::vsnprintf(pBuff, iLen + 1, sFormat, vaArgs);
 			va_end(vaArgs);
 			{
@@ -888,7 +888,7 @@ static bool		   __GetEnvString(cstring sKey, cstring &sAppName, cstring &sKeyNam
 	}
 
 	if (sEnvPath.IsEmpty()) {
-		if (!sEnvPath.GetEnvironment(_T("TESTDRIVE_DIR")))
+		if (!sEnvPath.GetEnvironment("TESTDRIVE_DIR"))
 			return false;
 		sEnvPath.Append(__sEnvFileName);
 	} else {
@@ -1060,7 +1060,7 @@ void cstring::DispatchEnvironment(void)
 				insert(iPos, sEnv);
 				iPos += (int)sEnv.Length();
 			}
-		}
+		} else break;
 	}
 }
 
