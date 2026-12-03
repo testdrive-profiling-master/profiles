@@ -2751,7 +2751,7 @@ function EncodeParagraph(sText, config, sSourceTarget, sSourceLine)
 									sExtra = sExtra:Tokenize("")
 									local iPos = 0	-- 무시할 enter code 계산
 									while iPos >= 0 do
-										iPos	= sPara:find("\n", iPos)
+										iPos	= sExtra:find("\n", iPos)
 
 										if (iPos < 0) then break end
 										
@@ -2796,7 +2796,7 @@ AddPageBreak = function()
 end
 
 AddParagraph = function(content, sSourceTarget)
-	docgen.doc_body:AddChildBeforeFromBuffer(docgen.doc_last, EncodeParagraph(content, {pPr="<w:pStyle w:val=\"" .. docgen.style_default .. "\"/>"}), sSourceTarget)
+	docgen.doc_body:AddChildBeforeFromBuffer(docgen.doc_last, EncodeParagraph(content, {pPr="<w:pStyle w:val=\"" .. docgen.style_default .. "\"/>"}, sSourceTarget))
 end
 
 AddTable = function(sCaption, sExcelFileName, sSheetName)
