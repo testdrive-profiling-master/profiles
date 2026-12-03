@@ -31,7 +31,7 @@
 // OF SUCH DAMAGE.
 //
 // Title : utility framework
-// Rev.  : 12/2/2026 Wed (clonextop@gmail.com)
+// Rev.  : 12/3/2026 Thu (clonextop@gmail.com)
 //================================================================================
 #ifndef __CSTRING_H__
 #define __CSTRING_H__
@@ -52,18 +52,20 @@ public:
 #endif
 	virtual ~cstring(void);
 
-	bool	 operator>=(const cstring &s);
-	bool	 operator<=(const cstring &s);
-	bool	 operator>(const cstring &s);
-	bool	 operator<(const cstring &s);
-	bool	 operator==(const char *s);
-	bool	 operator!=(const char *s);
+	bool	 operator>=(const cstring &s) const;
+	bool	 operator<=(const cstring &s) const;
+	bool	 operator>(const cstring &s) const;
+	bool	 operator<(const cstring &s) const;
+	bool	 operator==(const char *s) const;
+	bool	 operator!=(const char *s) const;
+	bool	 operator==(const cstring &s) const;
+	bool	 operator!=(const cstring &s) const;
 	cstring &operator=(const char *s);
 	cstring &operator+=(const char *s);
 	cstring &operator+=(char ch);
 	cstring	 operator+(const char *s) const;
 	char	&operator[](int iIndex);
-	int		 Compare(const char *s);
+	int		 Compare(const char *s) const;
 	bool	 CompareFront(const char *s) const;
 	bool	 CompareBack(const char *s) const;
 	bool	 CutFront(const char *s, bool bRecursive = false);									// delete ~s
@@ -172,5 +174,9 @@ public:
 protected:
 	string m_sStr;
 };
+
+// comparison with a C string on the left side : "abc" == str
+bool operator==(const char *s1, const cstring &s2);
+bool operator!=(const char *s1, const cstring &s2);
 
 #endif //__CSTRING_H__

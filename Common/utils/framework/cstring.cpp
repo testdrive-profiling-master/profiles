@@ -76,27 +76,27 @@ cstring::cstring(const wchar_t *s, size_t size)
 
 cstring::~cstring(void) {}
 
-bool cstring::operator>=(const cstring &s)
+bool cstring::operator>=(const cstring &s) const
 {
 	return Compare(s) <= 0;
 }
 
-bool cstring::operator<=(const cstring &s)
+bool cstring::operator<=(const cstring &s) const
 {
 	return Compare(s) >= 0;
 }
 
-bool cstring::operator>(const cstring &s)
+bool cstring::operator>(const cstring &s) const
 {
 	return Compare(s) < 0;
 }
 
-bool cstring::operator<(const cstring &s)
+bool cstring::operator<(const cstring &s) const
 {
 	return Compare(s) > 0;
 }
 
-bool cstring::operator==(const char *s)
+bool cstring::operator==(const char *s) const
 {
 	if (!s)
 		return false;
@@ -104,12 +104,32 @@ bool cstring::operator==(const char *s)
 	return Compare(s) == 0;
 }
 
-bool cstring::operator!=(const char *s)
+bool cstring::operator!=(const char *s) const
 {
 	if (!s)
 		return false;
 
 	return Compare(s) != 0;
+}
+
+bool cstring::operator==(const cstring &s) const
+{
+	return Compare(s.c_str()) == 0;
+}
+
+bool cstring::operator!=(const cstring &s) const
+{
+	return Compare(s.c_str()) != 0;
+}
+
+bool operator==(const char *s1, const cstring &s2)
+{
+	return s2 == s1;
+}
+
+bool operator!=(const char *s1, const cstring &s2)
+{
+	return s2 != s1;
 }
 
 cstring &cstring::operator=(const char *s)
@@ -187,7 +207,7 @@ cstring::operator wstring(void) const
 }
 #endif
 
-int cstring::Compare(const char *s)
+int cstring::Compare(const char *s) const
 {
 	if (!s)
 		s = "";
@@ -779,8 +799,15 @@ void cstring::Format(const char *sFormat, ...)
 			iLen = std::vsnprintf(NULL, 0, sFormat, vaCopy);
 			va_end(vaCopy);
 		}
+
+		if (iLen < 0) { // format error : keep the current string
+			va_end(vaArgs);
+			return;
+		}
+
 		{
 			char *pBuff = new char[iLen + 1];
+			pBuff[0]	= '\0';
 			std::vsnprintf(pBuff, iLen + 1, sFormat, vaArgs);
 			va_end(vaArgs);
 			{
@@ -805,8 +832,15 @@ void cstring::AppendFormat(const char *sFormat, ...)
 			iLen = std::vsnprintf(NULL, 0, sFormat, vaCopy);
 			va_end(vaCopy);
 		}
+
+		if (iLen < 0) { // format error : keep the current string
+			va_end(vaArgs);
+			return;
+		}
+
 		{
 			char *pBuff = new char[iLen + 1];
+			pBuff[0]	= '\0';
 			std::vsnprintf(pBuff, iLen + 1, sFormat, vaArgs);
 			va_end(vaArgs);
 			{
