@@ -5,8 +5,13 @@ SRC_PATH		:= .
 TARGETPATH		:= ..
 TARGETNAME		:= SystemManager
 
+#SRCS			:= \
+#	$(wildcard $(SRC_PATH)/*.cpp)
+
 SRCS			:= \
-	$(wildcard $(SRC_PATH)/*.cpp)
+	$(SRC_PATH)/DefaultSystemHeader.cpp \
+	$(SRC_PATH)/SubSystemList.cpp \
+	$(SRC_PATH)/System.cpp
 
 INC				:=
 

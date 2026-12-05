@@ -42,13 +42,6 @@
 // Base System
 //-----------------------------------------------------------------
 typedef enum {
-	SYSTEM_TYPE_SIMULATOR,
-	SYSTEM_TYPE_EMULATOR,
-	SYSTEM_TYPE_DRIVER,
-	SYSTEM_TYPE_SIZE
-} SYSTEM_TYPE;
-
-typedef enum {
 	TESTDRIVE_CMD_SET_TITLE,
 	TESTDRIVE_CMD_CLEAR_LOG,
 	TESTDRIVE_CMD_RUN_PROFILE,
@@ -57,9 +50,7 @@ typedef enum {
 } TESTDRIVE_CMD;
 
 typedef struct {
-	DWORD		dwMemorySize;
-	SYSTEM_TYPE dwSystemType;
-	HWND		hSystemManager;
+	uint64_t	uMemorySize;
 } BASE_SYSTEM_CONFIG;
 
 //-----------------------------------------------------------------

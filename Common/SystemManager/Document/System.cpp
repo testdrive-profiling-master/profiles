@@ -34,63 +34,62 @@
 // Rev.  : 6/20/2024 Thu (clonextop@gmail.com)
 //================================================================================
 #include "System.h"
-
 #include <thread>
-
 #include "Utils.h"
 #include "testdrive_document.inl"
 
-REGISTER_LOCALED_DOCUMENT(System)
+REGISTER_DOCUMENT(System)
 
 /* clang-format off */
-static LPCTSTR __sCompiler[] = {
-	_T("gcc"),
-	_T("clang"),
+static const char* __sCompiler[] = {
+	"gcc",
+	"clang",
 	NULL
 };
 
-static LPCTSTR __sSimulator[] = {
-	_T("verilator"),
-	_T("iverilog"),
+static const char* __sSimulator[] = {
+	"verilator",
+	"iverilog",
 	NULL
 };
 
-static LPCTSTR __sCodingStyles[] = {
-	_T("LLVM"),
-	_T("GNU"),
-	_T("Google"),
-	_T("Chromium"),
-	_T("Microsoft"),
-	_T("Mozilla"),
-	_T("WebKit"),
+static const char* __sCodingStyles[] = {
+	"LLVM",
+	"GNU",
+	"Google",
+	"Chromium",
+	"Microsoft",
+	"Mozilla",
+	"WebKit",
 	NULL
 };
 
-static LPCTSTR __sSimWaveMode[] = {
-	_T("None"),
-	_T("File output"),
-	_T("Interactive"),
+static const char* __sSimWaveMode[] = {
+	"None",
+	"File output",
+	"Interactive",
 	NULL
 };
 
-static LPCTSTR __sSimCDEFS[] = {
-	_T(""),
-	_T("-DSIM_TRACE -DSIM_TRACE_FILE_OUTPUT"),
-	_T("-DSIM_TRACE -DSIM_TRACE_INTERACTIVE")
+static const char* __sSimCDEFS[] = {
+	"",
+	"-DSIM_TRACE -DSIM_TRACE_FILE_OUTPUT",
+	"-DSIM_TRACE -DSIM_TRACE_INTERACTIVE"
 };
 
-static LPCTSTR __sSimMultithreading[] = {
-	_T("Disable"),
-	_T("Enable(HDL)"),
-	_T("Enable(HDL+DPI)"),
+static const char* __sSimMultithreading[] = {
+	"Disable",
+	"Enable(HDL)",
+	"Enable(HDL+DPI)",
 	NULL
 };
 
-static LPCTSTR	__sLastLunchTime		= _T("LAST_LAUNCH_TIME");
+static const char*	__sLastLunchTime		= "LAST_LAUNCH_TIME";
 /* clang-format on */
 
-void System::MakeDefinitionList(BOOL bAutoFix)
+void System::MakeDefinitionList(bool bAutoFix)
 {
+	/*
 	TCHAR sFirstDefinition[1024 * 32];
 	BOOL  bMatch  = FALSE;
 	BOOL  bNewTop = FALSE;
@@ -132,53 +131,66 @@ void System::MakeDefinitionList(BOOL bAutoFix)
 		pProperty->UpdateData(FALSE);
 		pProperty->UpdateConfigFile(FALSE);
 	}
+	*/
 }
 
-System::System(ITDDocument *pDoc) : m_bBusy(FALSE), m_BuildAutomation(pDoc, COMMAND_AUTOMATION_CEHCK, COMMAND_AUTOMATION_BUILD)
+System::System(ITDDocument *pDoc, const char *sParam) : m_bBusy(false)//, m_BuildAutomation(pDoc, COMMAND_AUTOMATION_CEHCK, COMMAND_AUTOMATION_BUILD)
 {
 	m_pDoc				= pDoc;
-	m_pSystemConfig		= (BASE_SYSTEM_CONFIG *)g_pSystem->GetMemory(NULL, TRUE)->GetConfig();
-	m_bAutoUpdate		= TRUE;
-	m_bBakedModel		= FALSE;
+	g_pSystem->GetMemory()->GetConfig();
+	m_pSystemConfig		= (BASE_SYSTEM_CONFIG *)g_pSystem->GetMemory()->GetConfig();
+	m_bAutoUpdate		= true;
+	m_bBakedModel		= false;
 	m_iSimBuildJobCount = std::thread::hardware_concurrency();
-	WriteConfiguration(_T("PROJECT_NAME"), g_pSystem->GetMemory(NULL, TRUE)->GetName());
-	UpdateDefaultSystemConfigHeader();
-	m_pSystemConfig->hSystemManager = pDoc->GetWindowHandle();
-	m_SubSystemList.Initialize();
 
+	{
+		cstring sProjectName(g_pSystem->GetMemory()->Name());
+		sProjectName.SetEnvironment("PROJECT_NAME");
+	}
+	UpdateDefaultSystemConfigHeader();
+	m_SubSystemList.Initialize(pDoc);
+	/*
 	if (m_SubSystemList.Size())
 		m_TopDesignList.Initialize();
-
+	*/
 	// Hide this document, can't close by user until program quit.
-	pDoc->Show(FALSE);
+	pDoc->Show(false);
 	{
+		//
+		g_pSystem->RunScriptBuffer("InitializeProperties(System.FindDocument('%s'))", pDoc->DocumentID());
+
 		// register properties...
-		ITDPropertyData *pProperty;
-		m_sSubSystem.GetBuffer(MAX_PATH);
+		ITDPropertyItem *pProperty;
+		auto PropertyUpdateString = (ITDPROPERTY_UPDATE)+[](ITDPropertyItem* pItem, cstring* sData) -> bool{
+			*sData = pItem->Value();
+			return true;
+		};
+		auto PropertyUpdateBool = (ITDPROPERTY_UPDATE)+[](ITDPropertyItem* pItem, bool* bData) -> bool{
+			*bData = pItem->Value() == "True";
+			return true;
+		};
 
 		if (m_SubSystemList.Size()) {
-			m_sSubSystem = m_SubSystemList.Item(0) ? m_SubSystemList.Item(0)->sName.c_str() : _T("");
-			pProperty	 = pDoc->AddPropertyData(
-				   PROPERTY_TYPE_STRING, PROPERTY_ID_SYSTEM_TYPE, _L(SUB_SYSTEM), (DWORD_PTR)m_sSubSystem.GetBuffer(), _L(DESC_SUB_SYSTEM));
-			pProperty->UpdateConfigFile();
+			m_sSubSystem = m_SubSystemList.Item(0) ? m_SubSystemList.Item(0)->sName.c_str() : "";
+			pProperty	 = pDoc->AddProperty(NULL, LOCALE_TOKENS({"english","Subsystem"}, {"korea","하위 시스템"}), "text", m_sSubSystem);
+			//pProperty	 = pDoc->AddProperty(PROPERTY_TYPE_STRING, PROPERTY_ID_SYSTEM_TYPE, _L(SUB_SYSTEM), (DWORD_PTR)m_sSubSystem.GetBuffer(), _L(DESC_SUB_SYSTEM));
+			pProperty->RegisterUpdate(PropertyUpdateString, &m_sSubSystem);
 
 			if (!m_SubSystemList.Find(m_sSubSystem)) {
-				m_sSubSystem = m_SubSystemList.Item(0) ? m_SubSystemList.Item(0)->sName.c_str() : _T("");
-				g_pSystem->LogInfo(_T("%s"), m_SubSystemList.Item(0)->sName.c_str());
-				pProperty->UpdateData(FALSE);
+				m_sSubSystem = m_SubSystemList.Item(0) ? m_SubSystemList.Item(0)->sName.c_str() : "";
+				g_pSystem->LogInfo("%s", m_SubSystemList.Item(0)->sName.c_str());
+				m_sSubSystem = pProperty->Value();
 			}
-
-			pProperty->AllowEdit(FALSE);
-
+			pProperty->AllowEdit(false);
 			for (int i = 0; i < m_SubSystemList.Size(); i++) pProperty->AddOption(m_SubSystemList.Item(i)->sName);
 		}
-
+		/*
 		m_sCompiler.GetBuffer(1024);
 		m_sCompiler = __sCompiler[0];
 		pProperty	= pDoc->AddPropertyData(
 			  PROPERTY_TYPE_STRING, PROPERTY_ID_COMPILER, _L(COMPILER), (DWORD_PTR)m_sCompiler.GetBuffer(), _L(DESC_COMPILER));
 		pProperty->UpdateConfigFile();
-		pProperty->AllowEdit(FALSE);
+		pProperty->AllowEdit(false);
 
 		for (int i = 0; __sCompiler[i]; i++) pProperty->AddOption(__sCompiler[i]);
 
@@ -303,18 +315,20 @@ System::System(ITDDocument *pDoc) : m_bBusy(FALSE), m_BuildAutomation(pDoc, COMM
 		pProperty								  = pDoc->AddPropertyData(
 			PROPERTY_TYPE_INT, PROPERTY_ID_TRACE_START_TIME, _L(TRACE_START_TIME), (DWORD_PTR)&m_iTraceStartTime, _L(DESC_TRACE_START_TIME));
 		m_pPropertySim[SIM_PROPERTY_TRACE_START_TIME] = pProperty;
+		*/
 	}
-	UpdateEnvironments();
-	{
+	//UpdateEnvironments();
+	/*{
 		// setup global environment file
-		g_pSystem->SetConfigString(_T("RECENT_PROJECT"), g_pSystem->RetrieveFullPath(_T("%PROJECT%")));
+		g_pSystem->SetConfigString("RECENT_PROJECT", g_pSystem->GetProjectPath());
 
 		{ // set current system manager handle
-			CString sHandle;
-			sHandle.Format(_T("%llX"), (PDWORD)pDoc->GetWindowHandle());
-			g_pSystem->SetConfigString(_T("SYSTEM_MANAGER"), sHandle);
+			cstring sHandle;
+			sHandle.Format("%llX", (PDWORD)pDoc->GetWindowHandle());
+			g_pSystem->SetConfigString("SYSTEM_MANAGER", sHandle);
 		}
-	}
+	}*/
+	/*
 	{
 		BOOL bFirstRunToday = FALSE;
 		BOOL bMonthlyUpdate = FALSE;
@@ -377,19 +391,20 @@ System::System(ITDDocument *pDoc) : m_bBusy(FALSE), m_BuildAutomation(pDoc, COMM
 			_T("*I:"), 0, _T("*E:"), 1, _T("*W:"), 2, NULL);
 		g_pSystem->LogInfo(_T("> %s"), _L(DONE));
 	}
+	*/
 }
 
 System::~System(void)
 {
-	CString sProjectPath = g_pSystem->RetrieveFullPath(_T("%PROJECT%"));
-	if (sProjectPath == g_pSystem->GetConfigString(_T("RECENT_PROJECT"))) {
-		g_pSystem->SetConfigString(_T("SYSTEM_MANAGER"), NULL);
+	cstring sProjectPath(g_pSystem->ProjectPath());
+	if (sProjectPath == g_pSystem->GetConfigString("RECENT_PROJECT")) {
+		g_pSystem->SetConfigString("SYSTEM_MANAGER", NULL);
 	}
-	m_pSystemConfig->hSystemManager = NULL;
 }
 
 void System::UpdateEnvironments(void)
 {
+	/*
 	for (int i = 0; i < m_SubSystemList.Size(); i++) {
 		if (!(m_SubSystemList.Item(i)->sName.Compare(m_sSubSystem))) {
 			m_pSystemConfig->dwSystemType = (SYSTEM_TYPE)i;
@@ -398,13 +413,13 @@ void System::UpdateEnvironments(void)
 	}
 
 	// Set environment variables
-	WriteConfiguration(_T("MAIN_COMPILER"), m_sCompiler);
-	WriteConfiguration(_T("MAIN_SIMULATOR"), m_sSimulator);
-	WriteConfiguration(_T("SUB_SYSTEM_NAME"), m_sSubSystem);
+	WriteConfiguration("MAIN_COMPILER", m_sCompiler);
+	WriteConfiguration("MAIN_SIMULATOR", m_sSimulator);
+	WriteConfiguration("SUB_SYSTEM_NAME", m_sSubSystem);
 	WriteConfiguration(
-		_T("SUB_SYSTEM_PATH"), m_SubSystemList.Find(m_sSubSystem) ? (LPCTSTR)(m_SubSystemList.Find(m_sSubSystem)->sFile) : _T(""));
-	WriteConfiguration(_T("AUTHOR"), m_BuildAutomation.AuthorName());
-	WriteConfiguration(_T("SIM_TOP_FILE"), m_sSimTopFile);
+		"SUB_SYSTEM_PATH", m_SubSystemList.Find(m_sSubSystem) ? (LPCTSTR)(m_SubSystemList.Find(m_sSubSystem)->sFile) : "");
+	WriteConfiguration("AUTHOR", m_BuildAutomation.AuthorName());
+	WriteConfiguration("SIM_TOP_FILE", m_sSimTopFile);
 	{
 		CString sTopPath; // simulation top path
 		sTopPath = (LPCTSTR)m_sSimTopFile;
@@ -486,10 +501,12 @@ void System::UpdateEnvironments(void)
 
 		for (int i = 0; i < SIM_PROPERTY_SIZE; i++) m_pPropertySim[i]->Show(bSim);
 	}
+	*/
 }
 
 void System::UpdateDutList(void)
 {
+	/*
 	if (m_SubSystemList.Size()) {
 		m_TopDesignList.Initialize();
 		ITDPropertyData *pProperty = m_pPropertySim[SIM_PROPERTY_TOP];
@@ -499,17 +516,21 @@ void System::UpdateDutList(void)
 			pProperty->AddOption(pTop->sTopPath);
 		}
 	}
+	*/
 }
 
-BOOL System::OnPropertyUpdate(ITDPropertyData *pProperty)
+bool System::OnPropertyUpdate(ITDPropertyItem * pProperty)
 {
 	if (m_pDoc->IsLocked()) {
-		g_pSystem->LogWarning(_L(SYSTEM_IS_LOCKED));
-		pProperty->UpdateData(FALSE);
-		return TRUE;
+		//g_pSystem->LogWarning(_L(SYSTEM_IS_LOCKED));
+		//pProperty->UpdateData(FALSE);
+		return true;
 	}
 
+/*
 	pProperty->UpdateData(TRUE);
+
+
 
 	if (pProperty->GetID() == PROPERTY_ID_SIMULATION_TOP)
 		MakeDefinitionList();
@@ -523,19 +544,20 @@ BOOL System::OnPropertyUpdate(ITDPropertyData *pProperty)
 		m_BuildAutomation.SetDirtySystem();
 		m_pDoc->SetTimer(COMMAND_AUTOMATION_BUILD + 0, 50);
 	}
-
-	return TRUE;
+*/
+	return true;
 }
 
-static void RunMMapView(LPCTSTR sArg)
+static void RunMMapView(const char* sArg)
 {
-	CString sFile		= g_pSystem->RetrieveFullPath(_T("%TESTDRIVE_DIR%bin\\HexEdit.exe"));
-	CString sPrjectPath = g_pSystem->RetrieveFullPath(_T("%PROJECT%Program\\"));
+	cstring sFile		= g_pSystem->RetrieveFullPath("$(TESTDRIVE_DIR)bin\\HexEdit.exe");
+	cstring sPrjectPath = g_pSystem->RetrieveFullPath("$(PROJECT)Program\\");
 	ShellExecute(NULL, NULL, sFile, sArg, sPrjectPath, SW_SHOW);
 }
 
-BOOL System::OnCommand(DWORD command, WPARAM wParam, LPARAM lParam)
+string System::OnCommand(const char *sCommand)
 {
+	/*
 	switch (command) {
 	case (TD_EXTERNAL_COMMAND - 1):
 		UpdateEnvironments();
@@ -553,24 +575,29 @@ BOOL System::OnCommand(DWORD command, WPARAM wParam, LPARAM lParam)
 		m_BuildAutomation.OnCommand(command, wParam, lParam);
 		break;
 	}
-
-	return TRUE;
+*/
+	return "";
 }
 
-CString System::GetStringFromSystemMemory(DWORD offset)
+cstring System::GetStringFromSystemMemory(DWORD offset)
 {
+	/*
 	char  *str_ansi	   = (char *)g_pSystem->GetMemory()->GetPointer(offset);
 	int	   str_size	   = MultiByteToWideChar(CP_ACP, 0, str_ansi, -1, NULL, NULL);
 	TCHAR *str_unicode = new TCHAR[str_size];
 	MultiByteToWideChar(CP_ACP, 0, str_ansi, strlen(str_ansi) + 1, str_unicode, str_size);
-	CString str(str_unicode);
+	cstring str(str_unicode);
 	delete[] str_unicode;
+
 	return str;
+	*/
+	return "";
 }
 
 void System::ExternalCommand(TESTDRIVE_CMD cmd, WORD op, DWORD lParam)
 {
-	CString sParam = GetStringFromSystemMemory(lParam);
+	/*
+	cstring sParam = GetStringFromSystemMemory(lParam);
 
 	switch (cmd) {
 	case TESTDRIVE_CMD_SET_TITLE:
@@ -597,4 +624,5 @@ void System::ExternalCommand(TESTDRIVE_CMD cmd, WORD op, DWORD lParam)
 	default:
 		g_pSystem->LogWarning(_T("Undefined external command!"));
 	}
+	*/
 }

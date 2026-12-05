@@ -35,22 +35,22 @@
 //================================================================================
 #include "Utils.h"
 
-void SearchLastWriteFileTime(FILETIME &FileTime, LPCTSTR sPath, LPCTSTR *sExts)
+void SearchLastWriteFileTime(FILETIME &FileTime, const char* sPath, const char**sExts)
 {
 	HANDLE			hFind;
 	WIN32_FIND_DATA FindFileData;
 	{
 		// check no search path
-		CString sNoSearch;
-		sNoSearch.Format(_T("%s/.TestDrive.nosearch"), sPath);
+		cstring sNoSearch;
+		sNoSearch.Format("%s/.TestDrive.nosearch", sPath);
 
 		if (_taccess(sNoSearch, 0) != -1)
 			return;
 	}
 	{
 		// search all files
-		CString str;
-		str.Format(_T("%s/*.*"), g_pSystem->RetrieveFullPath(sPath));
+		cstring str;
+		str.Format("%s/*.*", g_pSystem->RetrieveFullPath(sPath));
 		hFind = FindFirstFile(str, &FindFileData);
 	}
 
@@ -60,7 +60,7 @@ void SearchLastWriteFileTime(FILETIME &FileTime, LPCTSTR sPath, LPCTSTR *sExts)
 				if ((FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
 					// directories
 					CString sNewPath;
-					sNewPath.Format(_T("%s/%s"), sPath, FindFileData.cFileName);
+					sNewPath.Format("%s/%s", sPath, FindFileData.cFileName);
 					SearchLastWriteFileTime(FileTime, sNewPath, sExts); // recursive search
 				} else {
 					// files
@@ -95,17 +95,17 @@ bool IsFileExisted(LPCTSTR sPath)
 	return (_taccess(g_pSystem->RetrieveFullPath(sPath), 0) != -1);
 }
 
-bool IsFileExistedNested(LPCTSTR sFileName, CString &sCurPath)
+bool IsFileExistedNested(LPCTSTR sFileName, cstring &sCurPath)
 {
-	CString sProfilePath = g_pSystem->RetrieveFullPath(_T("%TESTDRIVE_PROFILE%"));
-	sCurPath.Replace(_T("/"), _T("\\"));
-	sCurPath.TrimRight(_T("\\"));
+	CString sProfilePath = g_pSystem->RetrieveFullPath("%TESTDRIVE_PROFILE%");
+	sCurPath.Replace("/", "\\", true);
+	sCurPath.TrimRight("\\");
 
 	while (sProfilePath.length() <= sCurPath.length()) {
-		if (IsFileExisted(sCurPath + _T("\\") + sFileName)) {
+		if (IsFileExisted(sCurPath + "\\" + sFileName)) {
 			return true;
 		}
-		int iPos = sCurPath.ReverseFind(_T("\\"));
+		int iPos = sCurPath.ReverseFind("\\");
 		if (iPos > 0) {
 			sCurPath.erase(iPos, -1);
 		} else
@@ -115,7 +115,7 @@ bool IsFileExistedNested(LPCTSTR sFileName, CString &sCurPath)
 	return false;
 }
 
-CString GetTodayString(int *wday)
+cstring GetTodayString(int *wday)
 {
 	time_t	   cur;
 	struct tm *ptm;

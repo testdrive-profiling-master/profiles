@@ -1,2 +1,2 @@
 @echo off
-start /b %TESTDRIVE_DIR%bin\HexEdit.exe MMAP://%PROJECT_NAME%/80000000/%PROJECT_NAME% system memory
+start /b %TESTDRIVE_DIR%bin\HexEdit.exe MMAP://%TESTDRIVE_MEMORY%/80000000/%TESTDRIVE_MEMORY% system memory

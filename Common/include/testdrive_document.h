@@ -36,18 +36,9 @@
 //================================================================================
 #ifndef __TESTDRIVE_DOCUMENT_COMMON_H__
 #define __TESTDRIVE_DOCUMENT_COMMON_H__
-
-#ifdef WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <Shellapi.h>
-#endif
-
-#include <time.h>
-#include <stdlib.h>
-
 #include "TestDrive.h"
 #include "BaseSystemConfig.h"
+#include "shellapi.h"
 
 #define _USE_MATH_DEFINES
 #include <math.h>

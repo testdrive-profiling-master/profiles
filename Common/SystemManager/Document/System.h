@@ -35,11 +35,10 @@
 //================================================================================
 #ifndef __SYSTEM_H__
 #define __SYSTEM_H__
-#include "BaseSystemConfig.h"
-#include "BuildAutomation.h"
-#include "SubSystemList.h"
-#include "TopDesignList.h"
 #include "testdrive_document.h"
+//#include "BuildAutomation.h"
+#include "SubSystemList.h"
+//#include "TopDesignList.h"
 
 typedef enum {
 	PROPERTY_ID_SYSTEM_TYPE,
@@ -85,49 +84,48 @@ typedef enum {
 	COMMAND_ID_MMAPVIEW			 = 0x10000,
 } COMMAND_ID;
 
-class System : public TDImplDocumentBase
+class System : public ITDImplDocument
 {
 public:
-	System(ITDDocument *pDoc);
+	System(ITDDocument *pDoc, const char *sParam);
 	virtual ~System(void);
 
-	STDMETHOD_(BOOL, OnPropertyUpdate)(ITDPropertyData *pProperty);
-	STDMETHOD_(BOOL, OnCommand)(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL);
+	virtual bool OnPropertyUpdate(ITDPropertyItem * pProperty);
+	virtual string OnCommand(const char *sCommand);
 
 	void UpdateEnvironments(void);
 	void UpdateDutList(void);
-	void WriteConfiguration(LPCTSTR sKeyName, LPCTSTR sValue);
 	void ExternalCommand(TESTDRIVE_CMD cmd, WORD op, DWORD lParam);
 
 protected:
-	CString GetStringFromSystemMemory(DWORD offset);
-	void	MakeDefinitionList(BOOL bAutoFix = TRUE);
+	cstring GetStringFromSystemMemory(DWORD offset);
+	void	MakeDefinitionList(bool bAutoFix = true);
 	void	UpdateDefaultSystemConfigHeader(void);
 
 private:
 	ITDDocument		   *m_pDoc;
 	BASE_SYSTEM_CONFIG *m_pSystemConfig;
-	BuildAutomation		m_BuildAutomation;
+	//BuildAutomation		m_BuildAutomation;
 	SubSystemList		m_SubSystemList;
-	TopDesignList		m_TopDesignList;
+	//TopDesignList		m_TopDesignList;
 
-	CString				m_sSubSystem;
-	CString				m_sCompiler;
-	CString				m_sSimulator;
-	CString				m_sSimTopFile;
-	CString				m_sSimDefinition;
-	CString				m_sSimWaveMode;
-	CString				m_sSimWaveOutputFile;
-	CString				m_sSimWaveDoFile;
-	CString				m_sSimMultithreading;
+	cstring				m_sSubSystem;
+	cstring				m_sCompiler;
+	cstring				m_sSimulator;
+	cstring				m_sSimTopFile;
+	cstring				m_sSimDefinition;
+	cstring				m_sSimWaveMode;
+	cstring				m_sSimWaveOutputFile;
+	cstring				m_sSimWaveDoFile;
+	cstring				m_sSimMultithreading;
 	int					m_iSimBuildJobCount;
 	int					m_iTraceStartTime;
-	BOOL				m_bAutoUpdate;
-	BOOL				m_bBakedModel;
+	bool				m_bAutoUpdate;
+	bool				m_bBakedModel;
 
 	// properties
-	ITDPropertyData *m_pPropertySim[SIM_PROPERTY_SIZE];
+	ITDPropertyItem *m_pPropertySim[SIM_PROPERTY_SIZE];
 
-	BOOL			 m_bBusy;
+	bool			 m_bBusy;
 };
 #endif //__SYSTEM_H__

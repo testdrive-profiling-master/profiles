@@ -6,7 +6,7 @@ TARGETPATH		:= ..
 TARGETNAME		:= CodeAnalysis
 
 SRCS			:= \
-	$(SRC_PATH)/CodeAnalysis.cpp
+	$(wildcard $(SRC_PATH)/*.cpp)
 
 INC				:=
 

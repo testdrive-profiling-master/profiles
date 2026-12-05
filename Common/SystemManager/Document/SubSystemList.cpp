@@ -36,8 +36,7 @@
 //================================================================================
 #include "SubSystemList.h"
 
-LPCTSTR g_sConfigPath			= _T("%PROJECT%Profiles/Config.ini");
-static LPCTSTR		__sAppName	= _T("System");
+const char* g_sConfigPath			= "$(PROJECT)Profiles/Config.ini";
 
 SubSystemList::SubSystemList(void)
 {
@@ -50,38 +49,35 @@ SubSystemList::~SubSystemList(void)
 
 void SubSystemList::DeleteAll(void)
 {
-	for(SubSystemMap::iterator i = m_List.begin(); i != m_List.end(); i++) {
-		delete i->second;
+	for(auto& i : m_List) {
+		delete i.second;
 	}
 
 	m_List.clear();
 }
 
-void SubSystemList::Initialize(void)
+void SubSystemList::Initialize(ITDDocument *pDoc)
 {
 	DeleteAll();
 	{
-		CString	sConfigPath	= g_pSystem->RetrieveFullPath(g_sConfigPath);
-		CString sKey;
-		TCHAR	sStr[MAX_PATH];
+		cstring	sConfigPath	= g_pSystem->RetrieveFullPath(g_sConfigPath);
+		cstring sKey;
+		cstring sValue;
 
 		for(int i = 0;; i++) {
-			sKey.Format(_T("SubSystem[%d]"), i);
-			GetPrivateProfileString(__sAppName, sKey, _T(""), sStr, MAX_PATH, sConfigPath);
+			sKey.Format("SubSystem[%d]@System@%s", i, sConfigPath.c_str());
+			sValue.GetEnvironment(sKey);
 
-			if(!*sStr) break;
+			if(sValue.IsEmpty()) break;
 
 			{
-				CString	sFile	= sStr;
-				CString sName	= sStr;
-				int	iPos		= sFile.Find(_T('@'));
+				cstring	sFile(sValue);
+				cstring sName(sValue);
+				sFile.CutBack("@", true);
+				sName.erase(0, sFile.Length() + 1);
 
-				if(iPos > 0) {
-					sName	= &(sStr[iPos + 1]);
-					sStr[iPos]	= '\0';
-					sFile	= sStr;
-				} else {
-					sName	= sFile;
+				if(sName.IsEmpty()) {
+					sName = sFile;
 				}
 
 				Insert(i, sFile, sName);
@@ -90,7 +86,7 @@ void SubSystemList::Initialize(void)
 	}
 }
 
-SubSystemItem* SubSystemList::Find(LPCTSTR sName)
+SubSystemItem* SubSystemList::Find(const char* sName)
 {
 	for(SubSystemMap::iterator i = m_List.begin(); i != m_List.end(); i++) {
 		if(!(i->second->sName.Compare(sName)))
@@ -110,7 +106,7 @@ int	SubSystemList::Size(void)
 	return m_List.size();
 }
 
-void SubSystemList::Insert(int i, LPCTSTR sFile, LPCTSTR sName)
+void SubSystemList::Insert(int i, const char* sFile, const char* sName)
 {
 	SubSystemItem* pItem	= new SubSystemItem;
 	pItem->sFile	= sFile;

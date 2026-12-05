@@ -40,16 +40,16 @@
 using namespace std;
 
 typedef struct {
-	CString sName;
-	CString sTag;
+	cstring sName;
+	cstring sTag;
 } DEFINITION;
 
 typedef list<DEFINITION> DEFINITION_LIST;
 
-BOOL					 CheckHeaderDefinition(const char *sFilePath, LPCTSTR sName, LPCTSTR sContent)
+static bool		 CheckHeaderDefinition(const char *sFilePath, const char* sName, const char* sContent)
 {
-	BOOL	 bMatched = FALSE;
-	CStringA sNameAnsi(sName);
+	bool	 bMatched = false;
+	cstring sNameAnsi(sName);
 	{
 		FILE *fp = fopen(sFilePath, "rt");
 		char  sLine[4096];
@@ -59,12 +59,12 @@ BOOL					 CheckHeaderDefinition(const char *sFilePath, LPCTSTR sName, LPCTSTR sC
 				char *pTok = strstr(sLine, sNameAnsi);
 
 				if (pTok) {
-					CString sName(pTok + sNameAnsi.GetLength());
-					sName.TrimLeft(_T(" \t"));
-					sName.TrimRight(_T(" \t\r\n/"));
+					cstring sName(pTok + sNameAnsi.Length());
+					sName.TrimLeft(" \t");
+					sName.TrimRight(" \t\r\n/");
 
 					if (!sName.Compare(sContent))
-						bMatched = TRUE;
+						bMatched = true;
 
 					break;
 				}
@@ -76,55 +76,46 @@ BOOL					 CheckHeaderDefinition(const char *sFilePath, LPCTSTR sName, LPCTSTR sC
 	return bMatched;
 }
 
-void System::WriteConfiguration(LPCTSTR sKeyName, LPCTSTR sValue)
-{
-	static LPCTSTR __AppName   = _T("Configuration");
-	CString		   sConfigFile = g_pSystem->RetrieveFullPath(_T("%PROJECT%Program/.TestDrive"));
-	WritePrivateProfileString(__AppName, sKeyName, sValue, sConfigFile);
-	SetEnvironmentVariable(sKeyName, sValue);
-}
-
 void System::UpdateDefaultSystemConfigHeader(void)
 {
 	DEFINITION_LIST DefList;
-	CString			sDefaultSystemName = g_pSystem->GetMemory(NULL, TRUE)->GetName();
-	CString			sDefaultDisplayName;
-	CStringA		sHeaderFileName(g_pSystem->RetrieveFullPath(_T("%PROJECT%Application/include/DefaultSystemConfig.h")));
-	sDefaultDisplayName.Format(_T("%s_Display"), (LPCTSTR)sDefaultSystemName);
+	cstring			sDefaultSystemName = g_pSystem->GetMemory()->Name();
+	cstring			sDefaultDisplayName;
+	cstring			sHeaderFileName(g_pSystem->RetrieveFullPath("$(PROJECT)Application/include/DefaultSystemConfig.h"));
+	sDefaultDisplayName.Format("%s_Display", sDefaultSystemName.c_str());
 	// Update TestDrive configuration
-	{
-		WriteConfiguration(_T("SYSTEM_MEMORY_NAME"), sDefaultSystemName);
-		WriteConfiguration(_T("DISPLAY_MEMORY_NAME"), sDefaultDisplayName);
-	}
+	sDefaultSystemName.SetEnvironment("SYSTEM_MEMORY_NAME");
+	sDefaultDisplayName.SetEnvironment("DISPLAY_MEMORY_NAME");
 	// make definition list
 	{
 		DEFINITION def;
 		// system memory name
 		def.sName = _T("TESTDRIVE_MEMORY_SYSTEM_NAME");
-		def.sTag.Format(_T("\"%s\""), sDefaultSystemName);
+		def.sTag.Format("\"%s\"", sDefaultSystemName.c_str());
 		DefList.push_back(def);
 		// system memory size
 		def.sName = _T("TESTDRIVE_MEMORY_SYSTEM_SIZE");
-		def.sTag.Format(_T("0x%08X"), m_pSystemConfig->dwMemorySize);
+		def.sTag.Format("0x%08X", m_pSystemConfig->uMemorySize);
 		DefList.push_back(def);
 		// display memory name
 		def.sName = _T("TESTDRIVE_MEMORY_DISPLAY_NAME");
-		def.sTag.Format(_T("\"%s\""), sDefaultDisplayName);
+		def.sTag.Format("\"%s\"", sDefaultDisplayName.c_str());
 		DefList.push_back(def);
 		// display memory size
 		def.sName = _T("TESTDRIVE_MEMORY_DISPLAY_SIZE");
 		{
-			DisplayConfig *pDisplayConfig = (DisplayConfig *)g_pSystem->GetMemory(sDefaultDisplayName, TRUE)->GetConfig();
+			ITDMemory *pDisplay = g_pSystem->GetMemory(sDefaultDisplayName);
+			DisplayConfig *pDisplayConfig = (DisplayConfig *)pDisplay ? (DisplayConfig *)pDisplay->GetConfig() : NULL;
 
 			if (pDisplayConfig) {
-				def.sTag.Format(_T("0x%08X"), pDisplayConfig->dwMemorySize);
+				def.sTag.Format("0x%08X", pDisplayConfig->uMemorySize);
 				DefList.push_back(def);
 			}
 		}
 	}
 	// header source match checking
 	{
-		BOOL bMatched = TRUE;
+		bool bMatched = true;
 
 		for (DEFINITION_LIST::iterator i = DefList.begin(); i != DefList.end() && bMatched; i++) {
 			bMatched &= CheckHeaderDefinition(sHeaderFileName, i->sName.c_str(), i->sTag.c_str());
@@ -133,15 +124,16 @@ void System::UpdateDefaultSystemConfigHeader(void)
 		if (bMatched)
 			return;
 	}
+
 	// update header, if not same default system name
 	{
 		FILE *fp = fopen(sHeaderFileName, "wt");
 
 		if (fp) {
 			for (DEFINITION_LIST::iterator i = DefList.begin(); i != DefList.end(); i++) {
-				CString sLine;
-				sLine.Format(_T("#define %-40s %s\n"), (LPCTSTR)i->sName, (LPCTSTR)i->sTag);
-				fputs(CStringA(sLine).c_str(), fp);
+				cstring sLine;
+				sLine.Format("#define %-40s %s\n", i->sName.c_str(), i->sTag.c_str());
+				fputs(sLine.c_str(), fp);
 			}
 
 			fclose(fp);

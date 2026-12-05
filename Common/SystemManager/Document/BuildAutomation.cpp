@@ -435,7 +435,7 @@ RETRY_BUILD:
 	}
 }
 
-static LPCTSTR __sConvensionCheckFailed = _T("Code convention check is failed!\n");
+static LPCTSTR __sConvensionCheckFailed = "Code convention check is failed!\n";
 
 BOOL		   BuildAutomation::CheckBuild(LPCTSTR sFilePath, BuildAutomationItem *pItem)
 {
@@ -468,14 +468,14 @@ BOOL		   BuildAutomation::CheckBuild(LPCTSTR sFilePath, BuildAutomationItem *pIt
 	{
 		// existence check with file extension list.
 		CString sExtFind;
-		sExtFind.Format(_T(";%s;"), (LPCTSTR)sExt);
+		sExtFind.Format(";%s;", (LPCTSTR)sExt);
 
 		if (pItem->sExtensions.Find(sExtFind) == -1)
 			return FALSE;
 	}
 
 	// do cpp-check.
-	if (!sExt.Compare(_T("c")) || !sExt.Compare(_T("cpp"))) {
+	if (!sExt.Compare("c") || !sExt.Compare("cpp")) {
 		if (CppCheck(sFilePath))
 			bPass = TRUE;
 		else {
@@ -497,16 +497,16 @@ BOOL BuildAutomation::CppCheck(LPCTSTR lpszPath)
 {
 	CString sIncCommonPath, sIncTestDrivePath;
 	CString sArg;
-	sIncCommonPath	  = g_pSystem->RetrieveFullPath(_T("%TESTDRIVE_PROFILE%Common/include"));
-	sIncTestDrivePath = g_pSystem->RetrieveFullPath(_T("%TESTDRIVE_DIR%include"));
+	sIncCommonPath	  = g_pSystem->RetrieveFullPath("%TESTDRIVE_PROFILE%Common/include");
+	sIncTestDrivePath = g_pSystem->RetrieveFullPath("%TESTDRIVE_DIR%include");
 	sArg.Format(
-		_T("-I %s -I %s -U_WIN32_WCE -U_MFC_VER -U_MSC_VER -U__BORLANDC__ -U__sgi -U__SGI_STL_PORT --platform=win64 ")
-		_T("-D__cppcheck__ -DWIN32 --suppress=preprocessorErrorDirective --suppress=unknownMacro --inline-suppr --force %s"),
+		"-I %s -I %s -U_WIN32_WCE -U_MFC_VER -U_MSC_VER -U__BORLANDC__ -U__sgi -U__SGI_STL_PORT --platform=win64 "
+		"-D__cppcheck__ -DWIN32 --suppress=preprocessorErrorDirective --suppress=unknownMacro --inline-suppr --force %s",
 		(LPCTSTR)sIncCommonPath, (LPCTSTR)sIncTestDrivePath, lpszPath);
 
 	if (g_pSystem->ExecuteFile(
-			_T("%TESTDRIVE_DIR%bin\\msys64\\ucrt64\\bin\\CppCheck.exe"), sArg.c_str(), TRUE, NULL, g_pSystem->GetProjectPath(), _T(": error:"),
-			-1, _T(": information:"), 2, NULL) < 0) {
+			"%TESTDRIVE_DIR%bin\\msys64\\ucrt64\\bin\\CppCheck.exe", sArg.c_str(), TRUE, NULL, g_pSystem->GetProjectPath(), ": error:",
+			-1, ": information:", 2, NULL) < 0) {
 		return FALSE;
 	}
 

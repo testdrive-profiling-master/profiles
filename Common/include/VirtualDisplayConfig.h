@@ -74,7 +74,7 @@ typedef BOOL (*DisplayDecoder)(void* pScreen, const void* pMem);	// framebuffer 
 #endif
 
 typedef struct{
-	const DWORD		dwMemorySize;		// Allocated memory byte size (do not fix it.)
+	const uint64_t	uMemorySize;		// Allocated memory byte size (do not fix it.)
 	HWND			hWndHandle;			// Virtual Display document window handle (64bit is not support.)
 	int				iWidth;				// width
 	int				iHeight;			// height

@@ -1,6 +1,13 @@
-#lua
--- this profile will be not shown.
---ProfileTree("System"):AddItem("report", "Processor", "main.sp")
+local __title	= {
+	icon="gear",
+	english="System",
+	korea="시스템"
+}
 
--- run profile
-System.CallProfile("main.sp")
+function InitializeProperties(doc)
+	--doc:AddProperty(nil, {english="", korea=""}, )
+	LOGI("InitializeProperties()")
+end
+
+System.CreateDocument("system", "SystemManager.dll", __title)
+InitializeProperties = nil

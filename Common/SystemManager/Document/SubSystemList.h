@@ -42,8 +42,8 @@
 using namespace	std;
 
 typedef struct{
-	CString		sFile;
-	CString		sName;
+	cstring		sFile;
+	cstring		sName;
 }SubSystemItem;
 
 typedef map<int, SubSystemItem*>	SubSystemMap;
@@ -53,10 +53,10 @@ public:
 	SubSystemList(void);
 	~SubSystemList(void);
 
-	void Initialize(void);
+	void Initialize(ITDDocument *pDoc);
 
-	void Insert(int i, LPCTSTR sFile, LPCTSTR sName);
-	SubSystemItem* Find(LPCTSTR sName);
+	void Insert(int i, const char* sFile, const char* sName);
+	SubSystemItem* Find(const char* sName);
 	SubSystemItem* Item(int index);
 	int	Size(void);
 

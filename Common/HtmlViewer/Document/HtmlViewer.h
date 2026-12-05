@@ -38,33 +38,11 @@
 #define __HTML_VIEWER_H__
 #include "testdrive_document.h"
 
-typedef enum{
-	GET_FUNCTION_TYPE_CLASS,
-	GET_FUNCTION_TYPE_ID,
-	GET_FUNCTION_TYPE_NAME,
-}GET_FUNC_TYPE;
-
 class HtmlViewer :
-	public TDImplDocumentBase,
-	public ITDHtmlManager
+	public ITDImplDocument
 {
 public:
-	HtmlViewer(ITDDocument* pDoc);
+	HtmlViewer(ITDDocument *pDoc, const char *sParam);
 	virtual ~HtmlViewer(void);
-
-	STDMETHOD_(void, OnSize)(int width, int height);
-	STDMETHOD_(LPCTSTR, OnHtmlBeforeNavigate)(DWORD dwID, LPCTSTR lpszURL);
-	STDMETHOD_(void, OnHtmlDocumentComplete)(DWORD dwID, LPCTSTR lpszURL);
-	STDMETHOD_(BOOL, OnCommand)(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL);
-
-protected:
-	CString				m_sURL;
-	struct{
-		BOOL			bEnable;
-		GET_FUNC_TYPE	FuncType;
-		CString			sName;
-	}m_ValidationCheck;
-	ITDDocument*		m_pDoc;
-	ITDHtml*			m_pHtml;
 };
 #endif//__HTML_VIEWER_H__

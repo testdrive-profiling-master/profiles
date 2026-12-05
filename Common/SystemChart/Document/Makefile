@@ -6,7 +6,7 @@ TARGETPATH		:= ..
 TARGETNAME		:= SystemChart
 
 SRCS			:= \
-	$(SRC_PATH)/SystemChart.cpp
+	$(wildcard $(SRC_PATH)/*.cpp)
 
 INC				:=
 

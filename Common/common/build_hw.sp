@@ -1,27 +1,31 @@
-#lua
-LOG_CLEAR()
+System.ConsoleClear()
 
 do
 	local sProssorCount = String()
 	sProssorCount:GetEnvironment("NUMBER_OF_PROCESSORS")
-	local iHDLBuildCount = math.floor(tonumber(sProssorCount.s) / 3)
+	sProssorCount = sProssorCount.s
+	local iHDLBuildCount = math.floor(tonumber(sProssorCount) / 3)
 	if iHDLBuildCount < 1 then
 		iHDLBuildCount = 1
 	elseif iHDLBuildCount > 4 then
 		iHDLBuildCount = 4	-- suppressing to low, because hardware C++ sources can be very large in size.
 	end
-	
-	LOGI("¢Â HDL to C++ conversion (Verilator : https://www.veripool.org/wiki/verilator)")
-	if System.Execute(".\\build_hw.bat", "", "%PROJECT%System\\HDL\\", {"Error:", {"fatal:","warning"}, "*E: ", {"*I: ", 0}, {"*W: ","warning"}}) ~= 0 then
-		LOGE("H/W build sequence is failed!")
-		return
+
+	local ErrorTokens = {
+		"*E: ", "%Error", "Error:", "error:", ": error ", "] Error", "undefined reference to ",
+		{"*W: ", "warning"}, {"%Warning", "warning"}, {"fatal:", "warning"}, {"warning:", "warning"}, {": warning ", "warning"},
+		{"*I: ", 0}, {"Build succeeded.", 0}
+	}
+
+	local function Build(sTitle, sCommand, sArgument, sWorkPath)
+		print("\27[34mâ—ˆ " .. sTitle .. "\27[0m\n")
+		if System.Execute(sCommand, sArgument, sWorkPath, ErrorTokens) < 0 then
+			error(sTitle .. " : failed.", 0)
+		end
 	end
 
-	LOGI("¢Â Simulation HDL module build")
-	if System.Execute("mingw32-make", "-j " .. iHDLBuildCount, "%PROJECT%System\\SubSystems\\Simulation\\SimHDL\\", {"error:", "] Error", "undefined reference to ", "*E: ", {"*I: ", 0}, {"*W: ","warning"}, {"Build succeeded.",0}}) ~= 0 then
-		LOGE("H/W build sequence is failed!")
-		return
-	end
+	Build("HDL to C++ conversion (Verilator : https://www.veripool.org/wiki/verilator)", "$(TESTDRIVE_PROFILE)Common\\common\\build_hw.bat", "", "$(PROJECT)System\\HDL\\")
+	Build("Simulation HDL module build", "mingw32-make", "-j " .. iHDLBuildCount, "$(PROJECT)System\\SubSystems\\Simulation\\SimHDL\\")
 end
 
-LOGI("\n¢Â H/W build sequence is completed!")
+print("\27[34mâ—ˆ H/W build sequence is completed!\27[0m\n")

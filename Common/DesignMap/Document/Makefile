@@ -6,7 +6,7 @@ TARGETPATH		:= ..
 TARGETNAME		:= DesignMap
 
 SRCS			:= \
-	$(SRC_PATH)/DesignMap.cpp
+	$(wildcard $(SRC_PATH)/*.cpp)
 
 INC				:=
 

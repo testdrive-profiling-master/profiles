@@ -37,9 +37,9 @@
 #define __UTILS_H__
 #include "TestDrive.h"
 
-void	SearchLastWriteFileTime(FILETIME &FileTime, LPCTSTR sPath, LPCTSTR *sExts);
+void	SearchLastWriteFileTime(FILETIME &FileTime, const char* sPath, const char**sExts);
 bool	IsFileExisted(LPCTSTR sPath);
-bool	IsFileExistedNested(LPCTSTR sFileName, CString &sCurPath);
-CString GetTodayString(int *wday = NULL); // wday(week of day number : 1=monday)
+bool	IsFileExistedNested(LPCTSTR sFileName, cstring &sCurPath);
+cstring GetTodayString(int *wday = NULL); // wday(week of day number : 1=monday)
 
 #endif //__UTILS_H__
