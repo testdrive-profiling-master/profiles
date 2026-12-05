@@ -1,5 +1,3 @@
-#lua
-
 ProfileTree("Community"):AddItem("network", "TestDrive Wiki", "testdrive_wiki.sp")
 ProfileTree("System"):AddItem("profile", "MinGW Shell", "%TESTDRIVE_DIR%bin\\msys64\\ucrt64.exe")
 

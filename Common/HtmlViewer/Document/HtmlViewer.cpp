@@ -33,8 +33,6 @@
 // Title : HTML viewer
 // Rev.  : 3/21/2023 Tue (clonextop@gmail.com)
 //================================================================================
-// Rev.  : 10/31/2019 Thu (clonextop@gmail.com)
-//================================================================================
 #include "HtmlViewer.h"
 #include "testdrive_document.inl"
 
@@ -66,7 +64,7 @@ ITDImplDocument* __cdecl RegisterDocument(ITDDocument* pDoc)
 	return new HtmlViewer(pDoc);
 }
 
-HtmlViewer::HtmlViewer(ITDDocument* pDoc)
+HtmlViewer::HtmlViewer(void)
 {
 	m_pDoc		= pDoc;
 	m_pHtml		= pDoc->CreateHtml(_T("html"), 0, 0, 100, 100, TRUE);
@@ -107,16 +105,6 @@ HtmlViewer::HtmlViewer(ITDDocument* pDoc)
 
 HtmlViewer::~HtmlViewer(void)
 {
-}
-
-
-void HtmlViewer::OnSize(int width, int height)
-{
-	if(m_pHtml) {
-		ITDLayout* pLayout = m_pHtml->GetObject()->GetLayout();
-		pLayout->SetSize(width, height);
-		m_pHtml->GetObject()->UpdateLayout();
-	}
 }
 
 LPCTSTR HtmlViewer::OnHtmlBeforeNavigate(DWORD dwID, LPCTSTR lpszURL)

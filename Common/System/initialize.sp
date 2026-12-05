@@ -1,4 +1,3 @@
-#lua
 LOGI("- System HAL : ")
 System.Execute("mingw32-make", "-j dep", ".\\SystemHAL\\", {"error:", "] Error", "undefined reference to ", {"Build succeeded.",0}})
 System.Execute("mingw32-make", "-j", ".\\SystemHAL\\", {"error:", "] Error", "undefined reference to ", {"Build succeeded.",0}})

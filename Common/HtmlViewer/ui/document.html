@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title></title>
+	<style>
+		/* the frame fills the whole page */
+		html, body {
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			padding: 0;
+			overflow: hidden;
+			/* Color behind the frame, which is seen until the page in it is drawn : the color of the panels of TestDrive
+			   ('--panel-bg'), not white (the frame page under this page is white : a white flash at the start).
+			   A page without a dark theme draws its own white background over it. */
+			background: #212529;
+		}
+		#view {
+			display: block;
+			width: 100%;
+			height: 100%;
+			border: 0;
+			/* The page in the frame is told that the dark color scheme is preferred : a page in a frame follows
+			   the color scheme of the frame element, not the setting of the browser ('prefers-color-scheme').
+			   A page which has no dark theme is shown as it is (white). */
+			color-scheme: dark;
+		}
+	</style>
+</head>
+<body>
+	<iframe id="view" src="about:blank" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+	<script>
+		// Show a page in the frame.
+		//   SetURL('https://example.com/')   : an address of the web, or a file of this folder
+		//   SetURL('')                       : nothing (blank)
+		// From C++ : pDoc->CallJScript("SetURL('%s');", sURL);
+		var ViewLoading = false;	// the page of SetURL() is being loaded
+
+		function SetURL(url) {
+			ViewLoading = !!url;
+			document.getElementById('view').src = url || 'about:blank';
+		}
+
+		// The document is not shown until the page in the frame is loaded (see doc_frame.html) :
+		// it is kept hidden while a page is being loaded, and the frame page is told when it is done.
+		// (a page which can't be loaded, or is slow : the document is shown anyway after a few seconds)
+		window.DocHoldReady = function () {
+			return ViewLoading;
+		};
+		document.getElementById('view').addEventListener('load', function () {
+			if (!GetURL()) return;	// (blank)
+			ViewLoading = false;
+			try {
+				if (window.parent && window.parent.DocFrameReady) window.parent.DocFrameReady();
+			} catch (e) {}
+		});
+
+		// the address which was given by SetURL() ('' : nothing)
+		function GetURL() {
+			var url = document.getElementById('view').getAttribute('src');
+			return (!url || url === 'about:blank') ? '' : url;
+		}
+	</script>
+</body>
+</html>

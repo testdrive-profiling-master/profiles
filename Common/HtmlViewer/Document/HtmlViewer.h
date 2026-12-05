@@ -45,14 +45,12 @@ typedef enum{
 }GET_FUNC_TYPE;
 
 class HtmlViewer :
-	public TDImplDocumentBase,
-	public ITDHtmlManager
+	public ITDImplDocument
 {
 public:
-	HtmlViewer(ITDDocument* pDoc);
+	HtmlViewer(void);
 	virtual ~HtmlViewer(void);
 
-	STDMETHOD_(void, OnSize)(int width, int height);
 	STDMETHOD_(LPCTSTR, OnHtmlBeforeNavigate)(DWORD dwID, LPCTSTR lpszURL);
 	STDMETHOD_(void, OnHtmlDocumentComplete)(DWORD dwID, LPCTSTR lpszURL);
 	STDMETHOD_(BOOL, OnCommand)(DWORD command, WPARAM wParam = NULL, LPARAM lParam = NULL);
