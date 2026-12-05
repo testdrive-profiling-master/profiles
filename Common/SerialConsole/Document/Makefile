@@ -6,7 +6,7 @@ TARGETPATH		:= ..
 TARGETNAME		:= SerialConsole
 
 SRCS			:= \
-	$(SRC_PATH)/SerialConsole.cpp
+	$(wildcard $(SRC_PATH)/*.cpp)
 
 INC				:=
 LIBDIR			:=

@@ -1,4 +1,3 @@
-#lua
 LOG_CLEAR()
 do
 	local sProssorCount = String()

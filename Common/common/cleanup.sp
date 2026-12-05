@@ -1,4 +1,3 @@
-#lua
 System.Execute("cleanup_all.bat")
 LOG_CLEAR()
 System.Execute("HierarchicalMake", ". -arg \"clean\"", "%TESTDRIVE_PROFILE%Common\\")

@@ -1,4 +1,3 @@
-#lua
 do
 	local doc_tree = ProfileTree("Document|TestDrive")
 	

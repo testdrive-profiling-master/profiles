@@ -1,4 +1,3 @@
-#lua
 LOG_CLEAR()
 
 LOGI("Bake current H/W model.")

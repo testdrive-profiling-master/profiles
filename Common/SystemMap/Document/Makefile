@@ -6,7 +6,7 @@ TARGETPATH		:= ..
 TARGETNAME		:= SystemMap
 
 SRCS			:= \
-	$(SRC_PATH)/SystemMap.cpp
+	$(wildcard $(SRC_PATH)/*.cpp)
 
 INC				:=
 

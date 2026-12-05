@@ -6,7 +6,7 @@ TARGETPATH		:= ..
 TARGETNAME		:= HtmlViewer
 
 SRCS			:= \
-	$(SRC_PATH)/HtmlViewer.cpp
+	$(wildcard $(SRC_PATH)/*.cpp)
 
 INC				:=
 

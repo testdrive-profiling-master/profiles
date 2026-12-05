@@ -44,18 +44,6 @@ cstring		  g_sTestDrivePath;
 bool		  g_bUseBakedModel = false;
 bool		  g_bNoBaked	   = false;
 
-static string GetEnvString(const char *sKey)
-{
-	char sStr[1024 * 64];
-	GetPrivateProfileString("VERILATOR", sKey, "", sStr, 1024 * 64, g_sTestDrivePath + "/verilator_helper.ini");
-	return sStr;
-}
-
-static void SetEnvString(const char *sKey, const char *sStr)
-{
-	WritePrivateProfileString("VERILATOR", sKey, sStr, g_sTestDrivePath + "/verilator_helper.ini");
-}
-
 uint64_t MakeHash(const char *s)
 {
 	uint64_t hash = 2166136261;
@@ -107,8 +95,9 @@ int BakeModel(const char *sName)
 		return 1;
 	}
 
-	cstring sLatestMdir = GetEnvString("LATEST_MDIR");
+	cstring sLatestMdir;
 	cstring sTargetPath = "./.bake/";
+	sLatestMdir.GetEnvironment("LATEST_MDIR@VERILATOR");
 
 	if (sLatestMdir.IsEmpty()) {
 		LOGE("No recent build result.");
@@ -221,7 +210,8 @@ int main(int argc, const char *argv[])
 					sDst = argv[i];
 					sDst.Trim(" \"");
 					// update latest target path
-					SetEnvString("LATEST_MDIR", fs::absolute(fs::path(sDst.c_str())).string().c_str());
+					cstring sEnv(fs::absolute(fs::path(sDst.c_str())).string().c_str());
+					sEnv.SetEnvironment("LATEST_MDIR@VERILATOR");
 				}
 			}
 

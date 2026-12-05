@@ -1,1 +1,1 @@
-profile.call	"%TESTDRIVE_PROFILE%\\common\\doc\\initialize.sp"
+Profile.Run("$(TESTDRIVE_PROFILE)\\common\\doc\\initialize.sp")

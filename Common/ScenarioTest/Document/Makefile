@@ -6,12 +6,7 @@ TARGETPATH		:= ..
 TARGETNAME		:= ScenarioTest
 
 SRCS			:= \
-	$(SRC_PATH)/HtmlTable.cpp \
-	$(SRC_PATH)/TestVector.cpp \
-	$(SRC_PATH)/TestGroup.cpp \
-	$(SRC_PATH)/TestList.cpp \
-	$(SRC_PATH)/ScenarioTest.cpp \
-	$(SRC_PATH)/common.cpp
+	$(wildcard $(SRC_PATH)/*.cpp)
 
 INC				:=
 

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title></title>
+	<style>
+		/* the frame fills the whole page */
+		html, body {
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			padding: 0;
+			overflow: hidden;
+			background: #ffffff;
+		}
+		#view {
+			display: block;
+			width: 100%;
+			height: 100%;
+			border: 0;
+			color-scheme: light;
+		}
+		/* dark theme of TestDrive (OnThemeChanged) */
+		html.dark, html.dark body { background: #212529; }
+		html.dark #view { color-scheme: dark; }
+	</style>
+</head>
+<body>
+	<iframe id="view" src="about:blank" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+	<script>
+		// Show a page in the frame.
+		//   SetURL('https://example.com/')   : an address of the web, or a file of this folder
+		//   SetURL('')                       : nothing (blank)
+		// From C++ : pDoc->CallJScript("SetURL('%s');", sURL);
+		function SetURL(url) {
+			document.getElementById('view').src = url || 'about:blank';
+		}
+
+		// the theme of TestDrive is changed : 'light' or 'dark' (called by the frame page of the document)
+		window.OnThemeChanged = function (theme) {
+			document.documentElement.classList.toggle('dark', theme === 'dark');
+		};
+
+		// the address which was given by SetURL() ('' : nothing)
+		function GetURL() {
+			var url = document.getElementById('view').getAttribute('src');
+			return (!url || url === 'about:blank') ? '' : url;
+		}
+	</script>
+</body>
+</html>

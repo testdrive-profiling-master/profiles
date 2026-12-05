@@ -6,7 +6,7 @@ TARGETPATH		:= ..
 TARGETNAME		:= VirtualDisplay
 
 SRCS			:= \
-	$(SRC_PATH)/VirtualDisplay.cpp
+	$(wildcard $(SRC_PATH)/*.cpp)
 
 INC				:=
 
