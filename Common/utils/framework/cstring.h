@@ -84,7 +84,7 @@ public:
 #endif
 	void	MakeUpper(void);
 	void	MakeLower(void);
-	void	MakeFullPath(void);
+	void	MakeFullPath(bool bCanonical = false);
 	bool	Replace(const char *sSearch, const char *sReplace, bool bRecursive = false);
 	bool	ReplaceVariable(const char *sSearch, const char *sReplace);
 	void	TrimLeft(const char *sDelim);

@@ -573,17 +573,21 @@ void cstring::MakeLower(void)
 	}
 }
 
-void cstring::MakeFullPath(void)
+void cstring::MakeFullPath(bool bCanonical)
 {
 	DispatchEnvironment();
 
 	if (!IsEmpty()) {
 		std::error_code ec;
 		fs::path		rel_path = __ToPath(m_sStr);
-		fs::path		abs_path = fs::absolute(rel_path, ec);
+		fs::path		abs_path = bCanonical ? fs::canonical(rel_path, ec) : fs::absolute(rel_path, ec);
 
-		if (!ec)
+		if (!ec) {
+			if (bCanonical && fs::is_directory(abs_path)) {
+				abs_path /= "";	// add '/' or '\'
+			}
 			m_sStr = __FromPath(abs_path);
+		}
 	}
 }
 
