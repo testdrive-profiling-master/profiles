@@ -573,8 +573,9 @@ void cstring::MakeLower(void)
 	}
 }
 
-void cstring::MakeFullPath(bool bCanonical)
+bool cstring::MakeFullPath(bool bCanonical)
 {
+	bool bRet = false;
 	DispatchEnvironment();
 
 	if (!IsEmpty()) {
@@ -585,10 +586,12 @@ void cstring::MakeFullPath(bool bCanonical)
 		if (!ec) {
 			if (bCanonical && fs::is_directory(abs_path)) {
 				abs_path /= "";	// add '/' or '\'
+				bRet = true;
 			}
 			m_sStr = __FromPath(abs_path);
 		}
 	}
+	return bRet;
 }
 
 bool cstring::Replace(const char *sSearch, const char *sReplace, bool bRecursive)
