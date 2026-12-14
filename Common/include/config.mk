@@ -140,8 +140,23 @@ CDEFS			:= $(CDEFS) -D__int64="long long" -D_FILE_OFFSET_BITS=64
 # Build commands
 #-------------------------------------------------
 
-all: dep $(COMPILE_TARGET)
+all: pre_build dep $(COMPILE_TARGET)
 	@echo Compilation is done!
+
+# Before the build, when a file of 'PRE_BUILD_SRCS' (default : 'SRCS') is changed :
+# the version header is made ('VERSION_HEADER'), then 'PRE_BUILD' is run.
+PRE_BUILD_SRCS	?= $(SRCS)
+ifdef PRE_BUILD
+PRE_BUILD_STAMP	:= .pre_build
+$(PRE_BUILD_STAMP): $(PRE_BUILD_SRCS) $(VERSION_HEADER)
+	@$(PRE_BUILD)
+	@touch $@
+endif
+.PHONY: pre_build
+pre_build: $(VERSION_HEADER) $(PRE_BUILD_STAMP)
+
+# (also with 'make -j' : nothing is compiled before it is done)
+dep $(OBJS) $(OBJS_LIB) $(OBJS_RES): | pre_build
 
 encrypt: $(ENCRYPT_EXTRA:=.encrypted) $(SRCS:=.encrypted) $(SRCS_RES:=.encrypted)
 	@echo Encryption is done!
@@ -157,6 +172,9 @@ endif
 
 clean:
 	@$(RM) -f $(OBJS) $(OBJS_RES) $(DEPS)
+ifdef PRE_BUILD_STAMP
+	@$(RM) -f $(PRE_BUILD_STAMP)
+endif
 ifndef PRESERVE_RESULT
 	@$(RM) -f $(BUILD_TARGET)
 
@@ -187,13 +205,16 @@ endif
 ifeq ($(OS),Windows_NT)
 ifneq ($(BUILD_VERSION), 0)
 $(VERSION_HEADER): $(SRCS)
-	@codegen.exe gen_version -p $(TARGETNAME) $(VERSION_OPTION) $(VERSION_HEADER)
+	@codegen.exe gen_version -p $(TARGETNAME) $(VERSION_OPTION) $(VERSION_HEADER) --hash "$(PRE_BUILD_SRCS)"
+
+version_patch:
+	@codegen.exe gen_version -c -p $(TARGETNAME) $(VERSION_OPTION) $(VERSION_HEADER) --hash "$(PRE_BUILD_SRCS)"
 
 version_minor:
-	@codegen.exe gen_version -n -p $(TARGETNAME) $(VERSION_OPTION) $(VERSION_HEADER)
+	@codegen.exe gen_version -n -p $(TARGETNAME) $(VERSION_OPTION) $(VERSION_HEADER) --hash "$(PRE_BUILD_SRCS)"
 
 version_major:
-	@codegen.exe gen_version -m -p $(TARGETNAME) $(VERSION_OPTION) $(VERSION_HEADER)
+	@codegen.exe gen_version -m -p $(TARGETNAME) $(VERSION_OPTION) $(VERSION_HEADER) --hash "$(PRE_BUILD_SRCS)"
 else
 version_minor:
 	@echo *E: Version control is not enabled for this project.
@@ -233,6 +254,8 @@ define MAKEFILE_USAGE
 
   - Build
     [all]         : Build output binaries.
+                    ('PRE_BUILD' is run before the build when 'PRE_BUILD_SRCS'(default : 'SRCS') is changed,
+                     'POST_BUILD' after the link)
     deploy        : Gethering required MinGW libraries in same output folder
     clean         : Clean up output and intermediate files.
     distclean     : Clean up output, intermediate files and unecryped source files.
@@ -240,6 +263,7 @@ define MAKEFILE_USAGE
     static        : Do static code analysis(cppcheck).
 
   - Version control (must set 'BUILD_VERSION' to 1/2)
+    version_patch : Increase patch version number.
     version_minor : Increase minor version number.
     version_major : Increase major version number.
  
