@@ -155,8 +155,9 @@ endif
 .PHONY: pre_build
 pre_build: $(VERSION_HEADER) $(PRE_BUILD_STAMP)
 
-# (also with 'make -j' : nothing is compiled before it is done)
-dep $(OBJS) $(OBJS_LIB) $(OBJS_RES): | pre_build
+# (also with 'make -j' : 'pre_build', then 'dep', then the sources are compiled)
+dep: | pre_build
+$(OBJS) $(OBJS_LIB) $(OBJS_RES): | dep
 
 encrypt: $(ENCRYPT_EXTRA:=.encrypted) $(SRCS:=.encrypted) $(SRCS_RES:=.encrypted)
 	@echo Encryption is done!
