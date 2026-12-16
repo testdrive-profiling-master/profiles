@@ -37,37 +37,13 @@ local	f 		= TextFile()
 iVersionMajor	= 0
 iVersionMinor	= 1
 iVersionPatch	= 0
-sDATE			= os.date("%d %B %Y")
+sDATE			= os.date("%d %B %Y")	-- today
+sDATE_prev		= nil
+local bVersionUpdate	= false
 
-local sVersionPatch = "VERSION_PATCH"
-
--- get version number
-if f:Open(sFileName) then
-	while f:IsEOF() == false do
-		local	s = String(f:Get(true))
-		if s:CompareFront("#define") then
-			s:CutFront("#define", false)
-			local	def_name	= s:Tokenize(" \t\r\n").s
-			local	iNumber		= tonumber(s:Tokenize(" \t\r\n").s)
-			
-			if def_name == (sPREFIX .. "VERSION_MAJOR") then
-				iVersionMajor	= iNumber
-			elseif def_name == (sPREFIX .. "VERSION_MINOR") then
-				iVersionMinor	= iNumber
-			elseif def_name == (sPREFIX .. "VERSION_PATCH") then
-				iVersionPatch	= iNumber
-			elseif def_name == (sPREFIX .. "VERSION_BUILD") then
-				iVersionPatch	= iNumber
-				sVersionPatch	= "VERSION_BUILD"
-			end
-		end
-	end
-	f:Close()
-else
-	LOGI("Start Initial.")
-end
-
-local sCodeHash = nil
+-- make code hash
+local sCodeHash		 = nil
+local sCodeHash_prev = nil
 if sCodeHashList:IsEmpty() == false then
 	local sFile		= sCodeHashList:Tokenize(" \t")
 	local iHash		= 0xcbf29ce484222325		-- FNV-1a 64 bit : offset basis
@@ -87,45 +63,112 @@ if sCodeHashList:IsEmpty() == false then
 		sFile = sCodeHashList:Tokenize(" \t")
 	end
 
-	sCodeHash = string.format("0x%016X", iHash)
+	sCodeHash = string.format("0x%016XUL", iHash)
+end
+
+-- get version number
+if f:Open(sFileName) then
+	while f:IsEOF() == false do
+		local	s = String(f:Get(true))
+		if s:CompareFront("#define") then
+			s:CutFront("#define", false)
+			local	def_name	= s:Tokenize(" \t\r\n").s
+			local	def_value	= s:Tokenize(" \t\r\n").s
+			local	iNumber		= tonumber(def_value)
+			
+			if def_name == (sPREFIX .. "VERSION_MAJOR") then
+				iVersionMajor	= iNumber
+			elseif def_name == (sPREFIX .. "VERSION_MINOR") then
+				iVersionMinor	= iNumber
+			elseif def_name == (sPREFIX .. "VERSION_PATCH") then
+				iVersionPatch	= iNumber
+			elseif def_name == (sPREFIX .. "VERSION_HASH") then
+				sCodeHash_prev = def_value
+			elseif def_name == (sPREFIX .. "VERSION_DATE") then
+				def_value = String(def_value)
+				def_value:Trim(" \"")
+				sDATE_prev	= def_value.s
+			end
+		end
+	end
+	f:Close()
+else
+	LOGI("Start Initial.")
+end
+
+if sCodeHash_prev ~= sCodeHash then
+	bVersionUpdate	= true
 end
 
 if bUpMajor then
 	iVersionMajor	= iVersionMajor + 1
 	iVersionMinor	= 0
 	iVersionPatch	= 0
+	bVersionUpdate	= true
 elseif bUpMinor then
 	iVersionMinor	= iVersionMinor + 1
 	iVersionPatch	= 0
+	bVersionUpdate	= true
 elseif bUpPatch then
 	iVersionPatch	= iVersionPatch + 1
+	bVersionUpdate	= true
+end
+
+if (bVersionUpdate == false) and (sDATE_prev ~= nil) then
+	sDATE = sDATE_prev
 end
 
 if bGitTag then
+	-- tag date
 	local sTag = String(exec("git log -1 --format=%cd --date=format:\"%d %B %Y\""))
 	sTag:Trim(" \t\r\n")
 	sDATE = sTag.s
+	if sDATE ~= sDATE_prev then
+		bVersionUpdate	= true
+	end
+	
+	-- tag version
 	sTag.s = exec("git describe --tags --abbrev=0")
 	sTag:Trim(" \t\r\n")
 	
 	if sTag:CompareFront("fatal:") == false then
 		sTag:MakeLower()
 		local sDelim	= " abcdefghijklmnopqrstuvwxyz#@()[]{}./\\\t\r\n"
-		iVersionMajor	= tonumber(sTag:Tokenize(sDelim).s)
-		iVersionMinor	= tonumber(sTag:Tokenize(sDelim).s)
-		iVersionPatch	= tonumber(sTag:Tokenize(sDelim).s)
+		local iNumber	= 0
+		iNumber			= tonumber(sTag:Tokenize(sDelim).s)
+		if iVersionMajor ~= iNumber then
+		iVersionMajor	= iNumber
+		bVersionUpdate	= true
+		end
+		iNumber			= tonumber(sTag:Tokenize(sDelim).s)
+		if iVersionMinor ~= iNumber then
+		iVersionMinor	= iNumber
+		bVersionUpdate	= true
+		end
+		iNumber			= tonumber(sTag:Tokenize(sDelim).s)
+		if iVersionPatch ~= iNumber then
+		iVersionPatch	= iNumber
+		bVersionUpdate	= true
+		end
 	end
-	LOGI("Git TAG(" .. sTag.s .. ") applied : v" .. tostring(iVersionMajor) .. "." .. tostring(iVersionMinor) .. "." .. tostring(iVersionPatch))
-else
-	LOGI("Version generated : v" .. tostring(iVersionMajor) .. "." .. tostring(iVersionMinor) .. "." .. tostring(iVersionPatch))
+	
+	if bVersionUpdate then
+		LOGI("Git TAG(" .. sTag.s .. ") applied : v" .. tostring(iVersionMajor) .. "." .. tostring(iVersionMinor) .. "." .. tostring(iVersionPatch))
+	end
+elseif bVersionUpdate then
+	LOGI("Version : v" .. tostring(iVersionMajor) .. "." .. tostring(iVersionMinor) .. "." .. tostring(iVersionPatch))
 end
 
 -- save version number
-f:Create(sFileName)
-f:Put("#define		" .. sPREFIX .. "VERSION_MAJOR    " .. tostring(iVersionMajor) .. "\n")
-f:Put("#define		" .. sPREFIX .. "VERSION_MINOR    " .. tostring(iVersionMinor) .. "\n")
-f:Put("#define		" .. sPREFIX .. sVersionPatch .. "    " .. tostring(iVersionPatch) .. "\n")
-f:Put("#define		" .. sPREFIX .. "VERSION_HASH     " .. sCodeHash .. "UL\n")
-f:Put("#define		" .. sPREFIX .. "VERSION          \"" .. tostring(iVersionMajor) .. "." .. tostring(iVersionMinor) .. "." .. tostring(iVersionPatch) .. "\"\n")
-f:Put("#define		" .. sPREFIX .. "VERSION_DATE     \"" .. sDATE .. "\"\n")
-f:Close()
+if bVersionUpdate then
+	f:Create(sFileName)
+	f:Put("#define		" .. sPREFIX .. "VERSION_MAJOR    " .. tostring(iVersionMajor) .. "\n")
+	f:Put("#define		" .. sPREFIX .. "VERSION_MINOR    " .. tostring(iVersionMinor) .. "\n")
+	f:Put("#define		" .. sPREFIX .. "VERSION_PATCH    " .. tostring(iVersionPatch) .. "\n")
+	if sCodeHash ~= nil then
+		f:Put("#define		" .. sPREFIX .. "VERSION_HASH     " .. sCodeHash .. "\n")
+	end
+	f:Put("#define		" .. sPREFIX .. "VERSION          \"" .. tostring(iVersionMajor) .. "." .. tostring(iVersionMinor) .. "." .. tostring(iVersionPatch) .. "\"\n")
+	f:Put("#define		" .. sPREFIX .. "VERSION_DATE     \"" .. sDATE .. "\"\n")
+	f:Close()
+end
