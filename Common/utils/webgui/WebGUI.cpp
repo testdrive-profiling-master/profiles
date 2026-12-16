@@ -45,6 +45,7 @@ using namespace webview;
 
 WebGUI::WebGUI(bool bDebug) : httpServer(bDebug), browser_engine(bDebug, nullptr), m_FullScreen({0})
 {
+	m_bUserShow = false;
 	srand((unsigned int)time(NULL)); // initialize for use rand()
 	m_hHwnd		   = NULL;
 	m_sRootPath	   = "./";
@@ -405,6 +406,37 @@ bool WebGUI::CallJScript(const char *sFormat, ...)
 	return bRet;
 }
 
+// Show or hide the window : from then, it is the user who shows it.
+void WebGUI::Show(bool bShow)
+{
+	m_bUserShow = true;
+	KeepHidden();
+#ifdef _WIN32
+	HWND hWnd = (HWND)WindowHandle();
+	if (hWnd)
+		ShowWindow(hWnd, bShow ? SW_SHOW : SW_HIDE);
+#elif defined(__unix__)
+	GtkWidget *pWidget = (GtkWidget *)WindowHandle();
+	if (pWidget)
+		gtk_widget_set_visible(pWidget, bShow);
+#endif
+}
+
+// The web view shows the window with its default size later, whenever a script is added to it (init, bind, unbind)
+// until it shows the window once : not when the window is shown by the user. (Show)
+void WebGUI::KeepHidden(void)
+{
+	if (m_bUserShow)
+		set_default_size_guard(true);
+}
+
+webview::noresult WebGUI::init(const std::string &sJScript)
+{
+	auto res = browser_engine::init(sJScript);
+	KeepHidden();
+	return res;
+}
+
 bool WebGUI::Bind(const char *name, WebGUI_binding_t fn, void *pPrivate)
 {
 	if (name && *name) {
@@ -421,6 +453,7 @@ bool WebGUI::Bind(const char *name, WebGUI_binding_t fn, void *pPrivate)
 		};
 		try {
 			bind(name, wrapper, pPrivate);
+			KeepHidden();
 		} catch (const webview::exception &e) {
 			LOGE("%s\n", (const char *)e.what());
 			return false;
@@ -436,6 +469,7 @@ bool WebGUI::Unbind(const char *sName)
 		string s(sName);
 		try {
 			unbind(s);
+			KeepHidden();
 		} catch (const webview::exception &e) {
 			LOGE("%s\n", (const char *)e.what());
 			return false;

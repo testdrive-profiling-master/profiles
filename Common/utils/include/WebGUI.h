@@ -77,6 +77,7 @@ private:
 	uint16_t	m_iPort;
 	bool		m_bEnableClose;
 	WEBGUI_MODE m_Mode;
+	bool		m_bUserShow; // Show() is used : the window is not shown by itself
 	struct {
 		bool bEanbled;
 #ifdef _WIN32
@@ -98,19 +99,21 @@ public:
 	// server side function
 	void SetRootPath(const char *sRootPath);
 	// client side function
-	void	   SetIcon(const char *sFileName);
-	void	   SetTitle(const char *sTitle);
-	void	   SetSize(int iWidth, int iHeight, WEBGUI_SIZE hint = WEBGUI_SIZE_NORMAL);
-	void	   EnableWinButton(WEBGUI_BTN btn, bool bEnable = true);
-	void	   SetFullScreen(bool bEnable = true);
-	bool	   Navigate(const char *sURL);
-	bool	   SetHtml(const char *sHtml);
-	bool	   Run(const char *sURL = NULL);
-	bool	   CallJScript(const char *sFormat, ...);
-	bool	   Bind(const char *name, WebGUI_binding_t fn, void *pPrivate = NULL);
-	bool	   Unbind(const char *sName);
-	void	   Terminate(void);
-	WIN_HANDLE WindowHandle(void);
+	void			  SetIcon(const char *sFileName);
+	void			  SetTitle(const char *sTitle);
+	void			  SetSize(int iWidth, int iHeight, WEBGUI_SIZE hint = WEBGUI_SIZE_NORMAL);
+	void			  EnableWinButton(WEBGUI_BTN btn, bool bEnable = true);
+	void			  SetFullScreen(bool bEnable = true);
+	void			  Show(bool bShow = true);
+	bool			  Navigate(const char *sURL);
+	bool			  SetHtml(const char *sHtml);
+	bool			  Run(const char *sURL = NULL);
+	bool			  CallJScript(const char *sFormat, ...);
+	bool			  Bind(const char *name, WebGUI_binding_t fn, void *pPrivate = NULL);
+	bool			  Unbind(const char *sName);
+	webview::noresult init(const std::string &sJScript); // (webview::init)
+	void			  Terminate(void);
+	WIN_HANDLE		  WindowHandle(void);
 
 #define JScript(name, ...) Bind(#name, [&](const ARGS &args, cstring &result, void *pPrivate) __VA_ARGS__)
 
@@ -122,6 +125,7 @@ protected:
 
 private:
 	webview::noresult run_impl() override;
+	void			  KeepHidden(void);
 };
 
 #endif //__WEB_GUI_H__
