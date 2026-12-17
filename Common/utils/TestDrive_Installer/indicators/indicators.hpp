@@ -72,7 +72,7 @@ enum class ProgressType { incremental, decremental };
 #if defined(TERMCOLOR_TARGET_POSIX)
 #   include <unistd.h>
 #elif defined(TERMCOLOR_TARGET_WINDOWS)
-#if defined(_MSC_VER)
+#if defined(_WIN32) || defined(_WIN64)
 #if !defined(NOMINMAX)
 #define NOMINMAX
 #endif
@@ -1220,7 +1220,7 @@ using Stream = details::Setting<std::ostream &, details::ProgressBarOption::stre
 #ifndef INDICATORS_CURSOR_CONTROL
 #define INDICATORS_CURSOR_CONTROL
 
-#if defined(_MSC_VER)
+#if defined(_WIN32) || defined(_WIN64)
 #if !defined(NOMINMAX)
 #define NOMINMAX
 #endif
@@ -1232,7 +1232,7 @@ using Stream = details::Setting<std::ostream &, details::ProgressBarOption::stre
 
 namespace indicators {
 
-#if defined(_MSC_VER)
+#if defined(_WIN32) || defined(_WIN64)
 
 static inline void show_console_cursor(bool const show) {
   HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -1287,7 +1287,7 @@ static inline void erase_line() {
 #ifndef INDICATORS_CURSOR_MOVEMENT
 #define INDICATORS_CURSOR_MOVEMENT
 
-#if defined(_MSC_VER)
+#if defined(_WIN32) || defined(_WIN64)
 #if !defined(NOMINMAX)
 #define NOMINMAX
 #endif
@@ -1299,7 +1299,7 @@ static inline void erase_line() {
 
 namespace indicators {
 
-#ifdef _MSC_VER
+#if defined(_WIN32) || defined(_WIN64)
 
 static inline void move(int x, int y) {
   auto hStdout = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -1649,11 +1649,11 @@ static inline int mk_wcswidth_cjk(const wchar_t *pwcs, size_t n) {
 }
 
 // convert UTF-8 string to wstring
-#ifdef _MSC_VER
+#if defined(_WIN32) || defined(_WIN64)
 static inline std::wstring utf8_decode(const std::string& s) {
     std::string curLocale = setlocale(LC_ALL, "");
     const char* _Source = s.c_str();
-    size_t _Dsize = std::strlen(_Source) + 1;
+    size_t _Dsize = strlen(_Source) + 1;
     wchar_t* _Dest = new wchar_t[_Dsize];
     size_t _Osize;
     mbstowcs_s(&_Osize, _Dest, _Dsize, _Source, _Dsize);
@@ -2250,7 +2250,7 @@ public:
     const auto end_length = get_value<details::ProgressBarOption::end>().size();
     const auto terminal_width = terminal_size().second;
     // prefix + bar_width + postfix should be <= terminal_width
-    const int remaining = terminal_width - (prefix_length + start_length + bar_width + end_length + postfix_length);
+    const int remaining = static_cast<int>(terminal_width) - static_cast<int>(prefix_length + start_length + bar_width + end_length + postfix_length) - 1;
     if (remaining > 0) {
       os << std::string(remaining, ' ') << "\r";
     } else if (remaining < 0) {
@@ -2542,7 +2542,7 @@ public:
     const auto end_length = get_value<details::ProgressBarOption::end>().size();
     const auto terminal_width = terminal_size().second;
     // prefix + bar_width + postfix should be <= terminal_width
-    const int remaining = terminal_width - (prefix_length + start_length + bar_width + end_length + postfix_length);
+    const int remaining = static_cast<int>(terminal_width) - static_cast<int>(prefix_length + start_length + bar_width + end_length + postfix_length) - 1;
     if (remaining > 0) {
       os << std::string(remaining, ' ') << "\r";
     } else if (remaining < 0) {
@@ -2783,7 +2783,7 @@ public:
     const auto end_length = get_value<details::ProgressBarOption::end>().size();
     const auto terminal_width = terminal_size().second;
     // prefix + bar_width + postfix should be <= terminal_width
-    const int remaining = terminal_width - (prefix_length + start_length + bar_width + end_length + postfix_length);
+    const int remaining = static_cast<int>(terminal_width) - static_cast<int>(prefix_length + start_length + bar_width + end_length + postfix_length) - 1;
     if (remaining > 0) {
       os << std::string(remaining, ' ') << "\r";
     } else if (remaining < 0) {
