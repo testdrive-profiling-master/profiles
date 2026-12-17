@@ -21,6 +21,7 @@ local	bGitTag			= Arg:GetOption("GIT_TAG")
 local	sPREFIX			= Arg:GetOptionString("PREFIX")
 local	sCodeHashList	= String(Arg:GetOptionString("code_hash"))
 local	sFileName		= Arg:GetOptionFile("version_file", 0)
+local	sBuild			= "BUILD"
 
 if sFileName == nil then
 	sFileName	= "version.inl"
@@ -80,7 +81,10 @@ if f:Open(sFileName) then
 				iVersionMajor	= iNumber
 			elseif def_name == (sPREFIX .. "VERSION_MINOR") then
 				iVersionMinor	= iNumber
+			elseif def_name == (sPREFIX .. "VERSION_BUILD") then
+				iVersionPatch	= iNumber
 			elseif def_name == (sPREFIX .. "VERSION_PATCH") then
+				sBuild = "PATCH"
 				iVersionPatch	= iNumber
 			elseif def_name == (sPREFIX .. "VERSION_HASH") then
 				sCodeHash_prev = def_value
@@ -164,7 +168,7 @@ if bVersionUpdate then
 	f:Create(sFileName)
 	f:Put("#define		" .. sPREFIX .. "VERSION_MAJOR    " .. tostring(iVersionMajor) .. "\n")
 	f:Put("#define		" .. sPREFIX .. "VERSION_MINOR    " .. tostring(iVersionMinor) .. "\n")
-	f:Put("#define		" .. sPREFIX .. "VERSION_PATCH    " .. tostring(iVersionPatch) .. "\n")
+	f:Put("#define		" .. sPREFIX .. "VERSION_" .. sBuild .. "    " .. tostring(iVersionPatch) .. "\n")
 	if sCodeHash ~= nil then
 		f:Put("#define		" .. sPREFIX .. "VERSION_HASH     " .. sCodeHash .. "\n")
 	end
