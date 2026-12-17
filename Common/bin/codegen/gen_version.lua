@@ -39,7 +39,6 @@ iVersionMajor	= 0
 iVersionMinor	= 1
 iVersionPatch	= 0
 sDATE			= os.date("%d %B %Y")	-- today
-sDATE_prev		= nil
 local bVersionUpdate	= false
 
 -- make code hash
@@ -88,10 +87,6 @@ if f:Open(sFileName) then
 				iVersionPatch	= iNumber
 			elseif def_name == (sPREFIX .. "VERSION_HASH") then
 				sCodeHash_prev = def_value
-			elseif def_name == (sPREFIX .. "VERSION_DATE") then
-				def_value = String(def_value)
-				def_value:Trim(" \"")
-				sDATE_prev	= def_value.s
 			end
 		end
 	end
@@ -100,7 +95,7 @@ else
 	LOGI("Start Initial.")
 end
 
-if sCodeHash_prev ~= sCodeHash then
+if (sCodeHash ~= nil) and (sCodeHash_prev ~= sCodeHash) then
 	bVersionUpdate	= true
 end
 
@@ -118,18 +113,11 @@ elseif bUpPatch then
 	bVersionUpdate	= true
 end
 
-if (bVersionUpdate == false) and (sDATE_prev ~= nil) then
-	sDATE = sDATE_prev
-end
-
 if bGitTag then
 	-- tag date
 	local sTag = String(exec("git log -1 --format=%cd --date=format:\"%d %B %Y\""))
 	sTag:Trim(" \t\r\n")
 	sDATE = sTag.s
-	if sDATE ~= sDATE_prev then
-		bVersionUpdate	= true
-	end
 	
 	-- tag version
 	sTag.s = exec("git describe --tags --abbrev=0")
