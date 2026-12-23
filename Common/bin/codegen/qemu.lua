@@ -95,7 +95,7 @@ if IsNeedToUpdate() or (lfs.IsExist(profile_path .. "qemu/qemu-system-x86_64.exe
 		end
 	else -- 'install' command
 		-- install required libraries, but not original qemu
-		os.require("mingw-w64-ucrt-x86_64-qemu mingw-w64-ucrt-x86_64-gtk-vnc mingw-w64-ucrt-x86_64-spice-gtk mingw-w64-ucrt-x86_64-virt-viewer")
+		os.require("mingw-w64-ucrt-x86_64-qemu mingw-w64-ucrt-x86_64-gtk-vnc mingw-w64-ucrt-x86_64-libslirp mingw-w64-ucrt-x86_64-spice-gtk mingw-w64-ucrt-x86_64-virt-viewer")
 		exec("pacman -R --noconfirm mingw-w64-ucrt-x86_64-qemu")
 	end
 	LOGI("Installing QEMU for TestDrive...\n")
